@@ -2,6 +2,7 @@ import { store } from '../../db/store';
 import { createDefaultProfile } from '../../db/seed-data';
 import { EquipmentItem, Profile, ProfilePatchInput, Restriction, RestrictionKind } from './profile.types';
 import { normalizeText } from '../../utils/normalize';
+import { ALLERGENS, AllergenKey } from '../allergens/allergens';
 
 export const profileRepository = {
   find(ownerId: string): Profile | undefined {
@@ -31,6 +32,9 @@ export const profileRepository = {
     if (input.preferences) Object.assign(profile.preferences, input.preferences);
     if (input.dailyGoals) Object.assign(profile.dailyGoals, input.dailyGoals);
     if (input.equipment) profile.equipment = input.equipment;
+    // US-051 — simple optional fields, patched the same way as the rest.
+    if (input.age !== undefined) profile.age = input.age;
+    if (input.region !== undefined) profile.region = input.region;
     return profile;
   },
 
@@ -62,6 +66,33 @@ export const profileRepository = {
     const before = profile.restrictions.length;
     profile.restrictions = profile.restrictions.filter((r) => r.id !== id);
     return profile.restrictions.length < before;
+  },
+
+  /**
+   * Turns on the restriction for each allergen in `keys` (creating it if the
+   * account doesn't have one yet) and turns off the others from the fixed
+   * list. Existing restrictions keep their own label (e.g. "Doença celíaca").
+   */
+  setBlockedAllergens(ownerId: string, keys: AllergenKey[]): Profile | undefined {
+    const profile = store.profiles.get(ownerId);
+    if (!profile) return undefined;
+    const wanted = new Set(keys.map(normalizeText));
+    for (const allergen of ALLERGENS) {
+      const norm = normalizeText(allergen.key);
+      const matching = profile.restrictions.filter((r) => r.allergenKey && normalizeText(r.allergenKey) === norm);
+      if (matching.length > 0) {
+        for (const r of matching) r.active = wanted.has(norm);
+      } else if (wanted.has(norm)) {
+        profile.restrictions.push({
+          id: crypto.randomUUID(),
+          label: allergen.label,
+          kind: 'allergy',
+          allergenKey: allergen.key,
+          active: true,
+        });
+      }
+    }
+    return profile;
   },
 
   setRestrictionActive(ownerId: string, id: string, active: boolean): Restriction | undefined {

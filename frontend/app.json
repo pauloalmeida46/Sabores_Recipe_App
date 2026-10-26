@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#FAF8F2",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Usamos sua localização, só quando você pede, para sugerir receitas da estação do ano da sua região."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +27,19 @@
     },
     "plugins": [
       "expo-font",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Usamos sua localização, só quando você pede, para sugerir receitas da estação do ano da sua região."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Usamos a câmera, só quando você pede, para ler o QR code de uma receita compartilhada. A leitura acontece no próprio aparelho, sem enviar nada pela internet."
+        }
+      ]
     ]
   }
 }

@@ -7,10 +7,22 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { SignUpScreen } from '../screens/SignUpScreen';
 import { RecipeDetailScreen } from '../screens/RecipeDetailScreen';
 import { GuidedCookingScreen } from '../screens/GuidedCookingScreen';
+import { RecipeVideoModeScreen } from '../screens/RecipeVideoModeScreen';
 import { ShoppingListScreen } from '../screens/ShoppingListScreen';
+import { PantryInsightsScreen } from '../screens/PantryInsightsScreen';
 import { NewRecipeChooseScreen } from '../screens/NewRecipeChooseScreen';
+import { ImportRecipeScreen } from '../screens/ImportRecipeScreen';
 import { NewRecipeFormScreen } from '../screens/NewRecipeFormScreen';
 import { RateRecipeScreen } from '../screens/RateRecipeScreen';
+import { TechniqueDetailScreen } from '../screens/TechniqueDetailScreen';
+import { OccasionPlanScreen } from '../screens/OccasionPlanScreen';
+import { DayPrepScheduleScreen } from '../screens/DayPrepScheduleScreen';
+import { CookHistoryScreen } from '../screens/CookHistoryScreen';
+import { CollectionsScreen } from '../screens/CollectionsScreen';
+import { SharedCollectionScreen } from '../screens/SharedCollectionScreen';
+import { ScanRecipeQrScreen } from '../screens/ScanRecipeQrScreen';
+import { FeedScreen } from '../screens/FeedScreen';
+import { BackupScreen } from '../screens/BackupScreen';
 import { Screen } from '../components';
 import { colors } from '../theme';
 import { useSession } from '../state/SessionContext';
@@ -58,18 +70,34 @@ export function RootNavigator() {
         component={GuidedCookingScreen}
         options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
       />
+      <Stack.Screen
+        name="RecipeVideoMode"
+        component={RecipeVideoModeScreen}
+        options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+      />
       <Stack.Screen name="ShoppingList" component={ShoppingListScreen} />
+      <Stack.Screen name="PantryInsights" component={PantryInsightsScreen} />
       <Stack.Screen
         name="NewRecipeChoose"
         component={NewRecipeChooseScreen}
         options={{ presentation: 'modal' }}
       />
       <Stack.Screen name="NewRecipeForm" component={NewRecipeFormScreen} />
+      <Stack.Screen name="ImportRecipe" component={ImportRecipeScreen} />
       <Stack.Screen
         name="RateRecipe"
         component={RateRecipeScreen}
         options={{ presentation: 'modal' }}
       />
+      <Stack.Screen name="TechniqueDetail" component={TechniqueDetailScreen} />
+      <Stack.Screen name="OccasionPlan" component={OccasionPlanScreen} />
+      <Stack.Screen name="DayPrepSchedule" component={DayPrepScheduleScreen} />
+      <Stack.Screen name="CookHistory" component={CookHistoryScreen} />
+      <Stack.Screen name="Collections" component={CollectionsScreen} />
+      <Stack.Screen name="SharedCollection" component={SharedCollectionScreen} />
+      <Stack.Screen name="ScanRecipeQr" component={ScanRecipeQrScreen} />
+      <Stack.Screen name="Feed" component={FeedScreen} />
+      <Stack.Screen name="Backup" component={BackupScreen} />
     </Stack.Navigator>
   );
 }

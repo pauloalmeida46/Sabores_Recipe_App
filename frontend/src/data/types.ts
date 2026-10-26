@@ -27,6 +27,9 @@ export interface Recipe {
   title: string;
   cuisine: string;
   glyph: PlaceholderGlyph;
+  imageUrl?: string | null;
+  /** Contains something the viewer can't eat — cards show the "Intolerante" status. */
+  unsafe?: boolean;
   durationMin: number;
   difficulty: Difficulty;
   servings: number;
@@ -48,14 +51,6 @@ export interface PantryItem {
   category: string;
   expiresLabel: string | null;
   urgent: boolean;
-}
-
-export interface ShoppingItem {
-  id: string;
-  name: string;
-  quantity: string;
-  category: string;
-  checked: boolean;
 }
 
 export interface PlanMeal {

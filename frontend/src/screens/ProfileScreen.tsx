@@ -2,37 +2,31 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { Screen, Button, IconCircleButton, Chip, FormField } from '../components';
+import { Screen, Button, IconCircleButton } from '../components';
 import { colors, radii, spacing, typography } from '../theme';
 import { TabScreenProps } from '../navigation/types';
 import { useSession } from '../state/SessionContext';
 import {
-  addRestriction,
   getProfile,
   patchProfile,
-  removeRestriction,
+  setBlockedAllergens,
   setRestrictionActive,
   EquipmentItem,
   Profile,
   Restriction,
-  RestrictionKind,
   SkillLevel,
 } from '../api/profile';
+import { ALLERGENS, AllergenKey, canonicalAllergenKey } from '../utils/allergens';
 
 const SKILL_LEVELS: SkillLevel[] = ['Iniciante', 'Intermediário', 'Avançado'];
-
-interface RestrictionFormErrors {
-  label?: string;
-  allergenKey?: string;
-}
 
 export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
   const { logout } = useSession();
@@ -43,16 +37,14 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
 
   const [skill, setSkill] = useState<SkillLevel>('Iniciante');
   const [equipmentActive, setEquipmentActive] = useState<Set<string>>(new Set());
+  // US-051 (RF90) — simple, optional attributes feeding the social-recommendation
+  // similarity heuristic (see utils/socialRecommendations.ts); kept as free text
+  // here and parsed/trimmed on save.
+  const [age, setAge] = useState('');
+  const [region, setRegion] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  const [restrictionModalVisible, setRestrictionModalVisible] = useState(false);
-  const [newLabel, setNewLabel] = useState('');
-  const [newKind, setNewKind] = useState<RestrictionKind>('allergy');
-  const [newAllergenKey, setNewAllergenKey] = useState('');
-  const [restrictionErrors, setRestrictionErrors] = useState<RestrictionFormErrors>({});
-  const [restrictionSubmitting, setRestrictionSubmitting] = useState(false);
-  const [restrictionSubmitError, setRestrictionSubmitError] = useState<string | null>(null);
+  const [allergenSaving, setAllergenSaving] = useState<AllergenKey | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -62,6 +54,8 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         setProfile(data);
         setSkill(data.skillLevel);
         setEquipmentActive(new Set(data.equipment.filter((e) => e.active).map((e) => e.id)));
+        setAge(data.age != null ? String(data.age) : '');
+        setRegion(data.region ?? '');
       })
       .catch((err) => {
         setProfile(null);
@@ -100,70 +94,18 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
     }
   }
 
-  function handleLongPressRestriction(restriction: Restriction) {
-    if (!profile) return;
-    Alert.alert('Excluir restrição', `Remover "${restriction.label}" da sua conta?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await removeRestriction(restriction.id);
-            setProfile({
-              ...profile,
-              restrictions: profile.restrictions.filter((r) => r.id !== restriction.id),
-            });
-          } catch (err) {
-            Alert.alert(
-              'Erro',
-              err instanceof Error ? err.message : 'Não foi possível excluir a restrição.'
-            );
-          }
-        },
-      },
-    ]);
-  }
-
-  function openRestrictionModal() {
-    setNewLabel('');
-    setNewKind('allergy');
-    setNewAllergenKey('');
-    setRestrictionErrors({});
-    setRestrictionSubmitError(null);
-    setRestrictionModalVisible(true);
-  }
-
-  function closeRestrictionModal() {
-    if (restrictionSubmitting) return;
-    setRestrictionModalVisible(false);
-  }
-
-  async function handleAddRestriction() {
-    const errors: RestrictionFormErrors = {};
-    if (!newLabel.trim()) errors.label = 'Nome é obrigatório.';
-    if (newKind === 'allergy' && !newAllergenKey.trim()) {
-      errors.allergenKey = 'Informe o ingrediente/alérgeno associado.';
-    }
-    setRestrictionErrors(errors);
-    if (Object.keys(errors).length > 0) return;
-
-    setRestrictionSubmitting(true);
-    setRestrictionSubmitError(null);
+  /** "Não posso comer": toggles one allergen and saves the whole list. */
+  async function handleToggleAllergen(key: AllergenKey) {
+    if (!profile || allergenSaving) return;
+    const next = new Set(blockedAllergens);
+    next.has(key) ? next.delete(key) : next.add(key);
+    setAllergenSaving(key);
     try {
-      const created = await addRestriction(
-        newLabel.trim(),
-        newKind,
-        newKind === 'allergy' ? newAllergenKey.trim() : undefined
-      );
-      setProfile((prev) => (prev ? { ...prev, restrictions: [...prev.restrictions, created] } : prev));
-      setRestrictionModalVisible(false);
+      setProfile(await setBlockedAllergens(Array.from(next)));
     } catch (err) {
-      setRestrictionSubmitError(
-        err instanceof Error ? err.message : 'Não foi possível adicionar a restrição.'
-      );
+      Alert.alert('Erro', err instanceof Error ? err.message : 'Não foi possível atualizar a lista.');
     } finally {
-      setRestrictionSubmitting(false);
+      setAllergenSaving(null);
     }
   }
 
@@ -176,7 +118,13 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         ...e,
         active: equipmentActive.has(e.id),
       }));
-      const updated = await patchProfile({ skillLevel: skill, equipment });
+      const parsedAge = parseInt(age, 10);
+      const updated = await patchProfile({
+        skillLevel: skill,
+        equipment,
+        age: Number.isFinite(parsedAge) && parsedAge > 0 ? parsedAge : undefined,
+        region: region.trim() || undefined,
+      });
       setProfile(updated);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Não foi possível salvar as alterações.');
@@ -185,7 +133,21 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
     }
   }
 
-  const restrictions = useMemo(() => profile?.restrictions ?? [], [profile]);
+  // Allergens from the fixed list that an active restriction blocks.
+  const blockedAllergens = useMemo(() => {
+    const keys = (profile?.restrictions ?? [])
+      .filter((r) => r.active && r.allergenKey)
+      .map((r) => canonicalAllergenKey(r.allergenKey as string))
+      .filter((key): key is AllergenKey => !!key);
+    return new Set(keys);
+  }, [profile]);
+
+  // Older restrictions not tied to the fixed list (e.g. a custom "nozes")
+  // stay visible so they can still be switched off.
+  const otherRestrictions = useMemo(
+    () => (profile?.restrictions ?? []).filter((r) => !r.allergenKey || !canonicalAllergenKey(r.allergenKey)),
+    [profile]
+  );
 
   return (
     <Screen>
@@ -210,24 +172,79 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               </View>
             </View>
 
-            <Text style={styles.sectionLabel}>RESTRIÇÕES ALIMENTARES</Text>
+            <Text style={styles.sectionLabel}>NÃO POSSO COMER</Text>
             <Text style={styles.sectionHint}>
-              Toque para ativar/desativar. Segure para excluir uma restrição.
+              Toque para marcar. Receitas com esses itens ficam ocultas, e as que não informam ficam como
+              "não verificadas".
             </Text>
             <View style={styles.wrap}>
-              {restrictions.map((r) => (
-                <Pressable
-                  key={r.id}
-                  onPress={() => handleToggleRestriction(r)}
-                  onLongPress={() => handleLongPressRestriction(r)}
-                  style={[styles.pill, r.active && styles.pillActive]}
-                >
-                  <Text style={[styles.pillText, r.active && styles.pillTextActive]}>{r.label}</Text>
-                </Pressable>
-              ))}
-              <Pressable style={styles.pill} onPress={openRestrictionModal}>
-                <Text style={styles.pillText}>+ Outra</Text>
-              </Pressable>
+              {ALLERGENS.map((a) => {
+                const active = blockedAllergens.has(a.key);
+                return (
+                  <Pressable
+                    key={a.key}
+                    onPress={() => handleToggleAllergen(a.key)}
+                    disabled={!!allergenSaving}
+                    style={[styles.pill, active && styles.pillActive]}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: active }}
+                  >
+                    {allergenSaving === a.key ? (
+                      <ActivityIndicator color={active ? colors.white : colors.ink} />
+                    ) : (
+                      <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                        {active ? '✕ ' : ''}
+                        {a.label}
+                      </Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+            {otherRestrictions.length > 0 && (
+              <>
+                <Text style={[styles.sectionHint, styles.otherHint]}>Outras restrições:</Text>
+                <View style={styles.wrap}>
+                  {otherRestrictions.map((r) => (
+                    <Pressable
+                      key={r.id}
+                      onPress={() => handleToggleRestriction(r)}
+                      style={[styles.pill, r.active && styles.pillActive]}
+                    >
+                      <Text style={[styles.pillText, r.active && styles.pillTextActive]}>{r.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+
+            {/* US-051 — only used to find recipes well-rated by similarly-profiled users (see HomeScreen's "Recomendado por quem é como você"); both optional. */}
+            <Text style={[styles.sectionLabel, styles.sectionSpacing]}>SOBRE VOCÊ</Text>
+            <Text style={styles.sectionHint}>
+              Opcional — usado só para sugerir receitas bem avaliadas por usuários com perfil parecido com o seu.
+            </Text>
+            <View style={styles.aboutRow}>
+              <View style={styles.aboutField}>
+                <Text style={styles.aboutFieldLabel}>Idade</Text>
+                <TextInput
+                  value={age}
+                  onChangeText={(value) => setAge(value.replace(/\D/g, '').slice(0, 3))}
+                  placeholder="ex: 29"
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="number-pad"
+                  style={styles.aboutInput}
+                />
+              </View>
+              <View style={styles.aboutField}>
+                <Text style={styles.aboutFieldLabel}>Região</Text>
+                <TextInput
+                  value={region}
+                  onChangeText={setRegion}
+                  placeholder="ex: Sudeste"
+                  placeholderTextColor={colors.textTertiary}
+                  style={styles.aboutInput}
+                />
+              </View>
             </View>
 
             <Text style={[styles.sectionLabel, styles.sectionSpacing]}>NÍVEL DE HABILIDADE</Text>
@@ -264,6 +281,31 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               })}
             </View>
 
+            <Text style={[styles.sectionLabel, styles.sectionSpacing]}>ATIVIDADE</Text>
+            <Pressable style={styles.linkRow} onPress={() => navigation.navigate('CookHistory')}>
+              <View style={styles.linkRowText}>
+                <Feather name="clock" size={16} color={colors.ink} />
+                <Text style={styles.linkRowLabel}>Histórico de receitas preparadas</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+            </Pressable>
+            {/* US-063 — "Seguir usuários e receber novidades em feed". */}
+            <Pressable style={styles.linkRow} onPress={() => navigation.navigate('Feed')}>
+              <View style={styles.linkRowText}>
+                <Feather name="users" size={16} color={colors.ink} />
+                <Text style={styles.linkRowLabel}>Feed de receitas e comunidade</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+            </Pressable>
+            {/* US-065/066 — "Backup e nuvem": backup automático + exportar/importar backup criptografado. */}
+            <Pressable style={styles.linkRow} onPress={() => navigation.navigate('Backup')}>
+              <View style={styles.linkRowText}>
+                <Feather name="cloud" size={16} color={colors.ink} />
+                <Text style={styles.linkRowLabel}>Backup e nuvem</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+            </Pressable>
+
             <Text style={[styles.sectionLabel, styles.sectionSpacing]}>PREFERÊNCIAS</Text>
             <View style={styles.prefRow}>
               <Text style={styles.prefLabel}>Notificações de validade</Text>
@@ -297,69 +339,6 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         )}
       </ScrollView>
 
-      <Modal
-        visible={restrictionModalVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={closeRestrictionModal}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={typography.cardTitleSmall}>Nova restrição</Text>
-              <Pressable onPress={closeRestrictionModal} hitSlop={10}>
-                <Feather name="x" size={22} color={colors.ink} />
-              </Pressable>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <FormField
-                label="Nome"
-                value={newLabel}
-                onChangeText={setNewLabel}
-                placeholder="ex.: Alergia a nozes"
-                error={restrictionErrors.label}
-              />
-
-              <Text style={styles.fieldLabel}>TIPO</Text>
-              <View style={styles.kindRow}>
-                <Chip
-                  label="Alergia"
-                  selected={newKind === 'allergy'}
-                  onPress={() => setNewKind('allergy')}
-                />
-                <Chip
-                  label="Restrição de dieta"
-                  selected={newKind === 'diet'}
-                  onPress={() => setNewKind('diet')}
-                />
-              </View>
-
-              {newKind === 'allergy' && (
-                <FormField
-                  label="Ingrediente/alérgeno associado"
-                  value={newAllergenKey}
-                  onChangeText={setNewAllergenKey}
-                  placeholder="ex.: nozes"
-                  error={restrictionErrors.allergenKey}
-                />
-              )}
-
-              {!!restrictionSubmitError && (
-                <Text style={styles.submitError}>{restrictionSubmitError}</Text>
-              )}
-
-              <Button
-                label="Adicionar"
-                onPress={handleAddRestriction}
-                loading={restrictionSubmitting}
-                disabled={restrictionSubmitting}
-                style={styles.submitButton}
-              />
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
     </Screen>
   );
 }
@@ -395,6 +374,19 @@ const styles = StyleSheet.create({
     marginBottom: spacing.m,
   },
   sectionSpacing: { marginTop: spacing.xl },
+  aboutRow: { flexDirection: 'row', gap: spacing.m },
+  aboutField: { flex: 1 },
+  aboutFieldLabel: { fontSize: 12, color: colors.textSecondary, marginBottom: spacing.xs },
+  aboutInput: {
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.s,
+    paddingHorizontal: spacing.m,
+    paddingVertical: spacing.m,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  otherHint: { marginTop: spacing.m, marginBottom: spacing.s },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   pill: {
     borderWidth: 1,
@@ -418,6 +410,16 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: colors.black, borderColor: colors.black },
   segmentText: { fontSize: 14, color: colors.ink },
   segmentTextActive: { color: colors.white },
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.l,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.divider,
+  },
+  linkRowText: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
+  linkRowLabel: { fontSize: 15, color: colors.ink },
   prefRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -443,40 +445,5 @@ const styles = StyleSheet.create({
     color: colors.danger,
     marginBottom: spacing.l,
     textAlign: 'center',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.l,
-    borderTopRightRadius: radii.l,
-    paddingHorizontal: spacing.l,
-    paddingTop: spacing.l,
-    paddingBottom: spacing.xxxl,
-    maxHeight: '85%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.l,
-  },
-  fieldLabel: {
-    fontSize: 11,
-    letterSpacing: 1,
-    fontWeight: '600',
-    color: colors.textTertiary,
-    marginBottom: spacing.s,
-    marginTop: spacing.s,
-  },
-  kindRow: {
-    flexDirection: 'row',
-    marginBottom: spacing.m,
-  },
-  submitButton: {
-    marginTop: spacing.s,
   },
 });

@@ -3,7 +3,7 @@ import { recipesRepository } from '../recipes/recipes.repository';
 import { nutritionService } from '../nutrition/nutrition.service';
 import { profileService } from '../profile/profile.service';
 import { planRepository } from './plan.repository';
-import { MealSlot, PlanWeek, Weekday } from './plan.types';
+import { MealSlot, PlanSlotRef, PlanWeek, Weekday } from './plan.types';
 import { NutritionTotals } from '../nutrition/nutrition.types';
 
 export const planService = {
@@ -18,6 +18,19 @@ export const planService = {
     const day = planRepository.setMeal(ownerId, weekday, meal, recipeId);
     if (!day) throw AppError.notFound(`Dia ${weekday} não encontrado no plano da semana.`);
     return day;
+  },
+
+  /**
+   * US-021 — swaps two slots' recipes (the "mover" tap-based flow, see
+   * plan.routes.ts for why this isn't a drag gesture). `weekday`/`meal` on
+   * both sides are already validated against WEEKDAYS/MEAL_SLOTS by the
+   * route's `validateSwapSlots` middleware before this runs; the repository
+   * check here is just defensive (mirrors setMeal's notFound guard).
+   */
+  swap(ownerId: string, from: PlanSlotRef, to: PlanSlotRef): PlanWeek {
+    const week = planRepository.swap(ownerId, from, to);
+    if (!week) throw AppError.notFound('Não foi possível encontrar os dias informados no plano da semana.');
+    return week;
   },
 
   weekNutrition(ownerId: string): { totals: NutritionTotals; missingRecipes: string[] } {

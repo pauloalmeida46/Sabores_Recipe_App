@@ -1,14 +1,17 @@
 import React from 'react';
-import { StyleSheet, View, ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, ViewStyle } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { colors, radii } from '../theme';
 import { PlaceholderGlyph } from '../data/types';
+import { resolveImageUrl } from '../api/config';
 
 interface PlaceholderProps {
   glyph?: PlaceholderGlyph;
   style?: ViewStyle;
   rounded?: boolean;
   size?: number;
+  /** Recipe photo; when set it fills the box instead of the glyph. */
+  imageUrl?: string | null;
 }
 
 const GLYPHS: Record<PlaceholderGlyph, React.ReactNode> = {
@@ -18,7 +21,8 @@ const GLYPHS: Record<PlaceholderGlyph, React.ReactNode> = {
   plus: <Feather name="plus" size={26} color={colors.textTertiary} />,
 };
 
-export function Placeholder({ glyph = 'fork', style, rounded = false, size }: PlaceholderProps) {
+export function Placeholder({ glyph = 'fork', style, rounded = false, size, imageUrl }: PlaceholderProps) {
+  const uri = resolveImageUrl(imageUrl);
   return (
     <View
       style={[
@@ -28,7 +32,7 @@ export function Placeholder({ glyph = 'fork', style, rounded = false, size }: Pl
         style,
       ]}
     >
-      {GLYPHS[glyph]}
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : GLYPHS[glyph]}
     </View>
   );
 }

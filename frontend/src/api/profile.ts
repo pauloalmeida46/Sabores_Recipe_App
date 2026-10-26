@@ -1,4 +1,5 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from './client';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from './client';
+import type { AllergenKey } from '../utils/allergens';
 
 /** Local mirror of the backend's `Profile` shape (see app/backend/src/modules/profile/profile.types.ts). */
 export type RestrictionKind = 'allergy' | 'diet';
@@ -44,6 +45,9 @@ export interface Profile {
   equipment: EquipmentItem[];
   preferences: ProfilePreferences;
   dailyGoals: DailyGoals;
+  /** US-051 — optional, only used as input to the local social-recommendation similarity heuristic (see utils/socialRecommendations.ts). */
+  age?: number;
+  region?: string;
 }
 
 export interface ProfilePatchInput {
@@ -51,6 +55,8 @@ export interface ProfilePatchInput {
   firstName?: string;
   skillLevel?: SkillLevel;
   equipment?: EquipmentItem[];
+  age?: number;
+  region?: string;
 }
 
 export function getProfile(): Promise<Profile> {
@@ -78,4 +84,9 @@ export function setRestrictionActive(id: string, active: boolean): Promise<Restr
 
 export function removeRestriction(id: string): Promise<void> {
   return apiDelete<void>(`/profile/restrictions/${id}`);
+}
+
+/** "Não posso comer": sets exactly which allergens (from utils/allergens ALLERGENS) the account blocks. */
+export function setBlockedAllergens(keys: AllergenKey[]): Promise<Profile> {
+  return apiPut<Profile>('/profile/allergens', { keys });
 }

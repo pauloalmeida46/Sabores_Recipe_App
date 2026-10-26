@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Recipe } from '../data/types';
 import { Placeholder } from './Placeholder';
+import { IntoleranceBadge } from './IntoleranceBadge';
 import { Badge } from './Badge';
 import { colors, radii, spacing, typography } from '../theme';
 
@@ -19,14 +20,17 @@ export function RecipeListItem({ recipe, onPress, subtitle, trailing }: RecipeLi
 
   return (
     <Pressable onPress={onPress} style={styles.row}>
-      <Placeholder glyph={recipe.glyph} rounded style={styles.thumb} />
+      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.thumb} />
       <View style={styles.content}>
         <Text style={typography.cardTitleSmall} numberOfLines={2}>
           {recipe.title}
         </Text>
-        <Text style={styles.meta}>
-          {recipe.durationMin} min · {recipe.difficulty}
-        </Text>
+        <View style={styles.metaRow}>
+          <Text style={styles.meta}>
+            {recipe.durationMin} min · {recipe.difficulty}
+          </Text>
+          {recipe.unsafe && <IntoleranceBadge style={styles.status} />}
+        </View>
         {subtitle ? (
           <Text style={styles.subtitle}>{subtitle}</Text>
         ) : (
@@ -54,11 +58,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 4 },
   meta: {
     fontSize: 13,
     color: colors.textSecondary,
-    marginTop: 4,
   },
+  status: { marginLeft: spacing.s },
   subtitle: {
     fontSize: 13,
     color: colors.textSecondary,

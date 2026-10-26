@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
 import { RecipeCreateInput } from './recipes.types';
+import { ALLERGEN_KEYS, allAllergensAnswered } from '../allergens/allergens';
 
 export const ingredientSchema = z.object({
   id: z.string().optional(),
@@ -18,7 +19,7 @@ export const stepSchema = z.object({
   id: z.string().optional(),
   order: z.number().int().optional(),
   text: z.string().trim().min(1, 'Texto do passo é obrigatório.'),
-  timerSec: z.number().int().nonnegative().optional(),
+  timerSec: z.number().int().positive('O timer do passo precisa ser maior que zero.').max(86400, 'O timer do passo pode ter no máximo 24 horas.').optional(),
   stationLabel: z.string().optional(),
   ingredientRefs: z.array(z.string()).default([]),
 });
@@ -27,6 +28,14 @@ export const recipeCreateSchema = z.object({
   title: z.string().trim().min(1, 'Título é obrigatório.'),
   cuisine: z.string().trim().min(1, 'Cozinha/estilo é obrigatório.'),
   glyph: z.enum(['fork', 'circle', 'lines', 'plus']).optional(),
+  // Only paths returned by POST /api/uploads/images are accepted.
+  imageUrl: z
+    .string()
+    .regex(/^\/uploads\/[\w-]+\.[a-z]+$/, 'imageUrl inválida — envie a imagem por /api/uploads/images.')
+    .nullable()
+    .optional(),
+  // Answers to "A receita contém X?" — keys outside the fixed list are rejected.
+  allergenDeclarations: z.record(z.enum(ALLERGEN_KEYS), z.enum(['yes', 'no', 'unknown'])).optional(),
   difficulty: z.enum(['Fácil', 'Intermediário', 'Avançado']),
   servings: z.number().int().positive('Número de porções deve ser maior que zero.'),
   prepTimeMin: z.number().nonnegative('prepTimeMin não pode ser negativo.'),
@@ -38,6 +47,9 @@ export const recipeCreateSchema = z.object({
   equipmentCapacityLiters: z.number().positive().optional(),
   equipmentNeeded: z.array(z.string()).optional(),
   season: z.string().optional(),
+  course: z.enum(['principal', 'acompanhamento', 'entrada', 'sobremesa']).optional(),
+  // US-065 — optional, defaults to 'public' when omitted (see recipes.types.ts).
+  visibility: z.enum(['public', 'private']).optional(),
   ingredientInfoComplete: z.boolean().optional(),
   ingredients: z.array(ingredientSchema).min(1, 'A receita precisa de ao menos 1 ingrediente.'),
   steps: z.array(stepSchema).min(1, 'A receita precisa de ao menos 1 passo.'),
@@ -83,6 +95,8 @@ export function validateRecipeStructure(raw: z.infer<typeof recipeCreateSchema>)
     title: raw.title,
     cuisine: raw.cuisine,
     glyph: raw.glyph,
+    imageUrl: raw.imageUrl,
+    allergenDeclarations: raw.allergenDeclarations,
     difficulty: raw.difficulty,
     servings: raw.servings,
     prepTimeMin: raw.prepTimeMin,
@@ -94,7 +108,13 @@ export function validateRecipeStructure(raw: z.infer<typeof recipeCreateSchema>)
     equipmentCapacityLiters: raw.equipmentCapacityLiters,
     equipmentNeeded: raw.equipmentNeeded,
     season: raw.season,
-    ingredientInfoComplete: raw.ingredientInfoComplete,
+    course: raw.course,
+    visibility: raw.visibility,
+    // With declarations, "complete" means every allergen question was answered
+    // sim/não — a "não sei" keeps the recipe from being certified (US-045 AC3).
+    ingredientInfoComplete: raw.allergenDeclarations
+      ? allAllergensAnswered(raw.allergenDeclarations)
+      : raw.ingredientInfoComplete,
     ingredients,
     steps,
   };

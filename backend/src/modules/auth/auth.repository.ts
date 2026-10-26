@@ -15,6 +15,11 @@ export const authRepository = {
     return Array.from(store.users.values()).find((user) => user.email === normalized);
   },
 
+  /** US-063 — every account, for the "follow" discovery list (social.service.ts filters out the requester). */
+  listUsers(): User[] {
+    return Array.from(store.users.values());
+  },
+
   createUser(user: User): User {
     store.users.set(user.id, user);
     return user;

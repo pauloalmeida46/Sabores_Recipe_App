@@ -6,7 +6,11 @@ export interface SearchParams {
   allergens?: string[];
   season?: string;
   equipment?: string[];
+  /** Technique id (see modules/techniques) — US-015. */
+  technique?: string;
   highlightIngredient?: string;
   excludeIngredient?: string;
   sort?: 'relevance' | 'recent' | 'popular';
+  /** Only recipes created by the requesting account. */
+  mine?: boolean;
 }

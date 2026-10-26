@@ -23,9 +23,11 @@ export const searchController = {
       allergens: csv(q.allergens),
       season: str(q.season),
       equipment: csv(q.equipment),
+      technique: str(q.technique),
       highlightIngredient: str(q.highlightIngredient),
       excludeIngredient: str(q.excludeIngredient),
       sort: (str(q.sort) as SearchParams['sort']) ?? 'relevance',
+      mine: q.mine === 'true',
     };
     res.json(searchService.search(params, req.userId));
   },

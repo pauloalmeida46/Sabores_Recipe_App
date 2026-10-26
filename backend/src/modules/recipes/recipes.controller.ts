@@ -15,11 +15,11 @@ export const recipesController = {
   },
 
   update(req: Request, res: Response) {
-    res.json(recipesService.update(req.params.id, req.body, req.userId));
+    res.json(recipesService.update(req.params.id, req.body, req.userId!));
   },
 
   remove(req: Request, res: Response) {
-    recipesService.remove(req.params.id);
+    recipesService.remove(req.params.id, req.userId!);
     res.status(204).send();
   },
 

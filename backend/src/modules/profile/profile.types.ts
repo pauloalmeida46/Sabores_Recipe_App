@@ -41,6 +41,16 @@ export interface Profile {
   equipment: EquipmentItem[];
   preferences: ProfilePreferences;
   dailyGoals: DailyGoals;
+  /**
+   * US-051 (RF90) — optional, simple profile attributes used ONLY as inputs
+   * to the client-side social-recommendation similarity heuristic (see
+   * frontend/src/utils/socialRecommendations.ts). Never required, never
+   * exposed raw to other accounts — the community-ratings endpoint only ever
+   * sends out a coarse `ageBand` derived from `age` (see
+   * recipes/community-ratings.service.ts), never the number itself.
+   */
+  age?: number;
+  region?: string;
 }
 
 export interface ProfilePatchInput {
@@ -50,4 +60,7 @@ export interface ProfilePatchInput {
   preferences?: Partial<ProfilePreferences>;
   dailyGoals?: Partial<DailyGoals>;
   equipment?: EquipmentItem[];
+  /** US-051 — simple, optional, editable like the rest of the profile. */
+  age?: number;
+  region?: string;
 }

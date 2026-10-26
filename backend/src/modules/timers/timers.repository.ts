@@ -33,6 +33,12 @@ export const timersRepository = {
     return timer;
   },
 
+  removeByRecipe(recipeId: string): void {
+    for (const [id, timer] of store.timers) {
+      if (timer.recipeId === recipeId) store.timers.delete(id);
+    }
+  },
+
   save(timer: Timer): Timer {
     timer.updatedAt = new Date().toISOString();
     store.timers.set(timer.id, timer);

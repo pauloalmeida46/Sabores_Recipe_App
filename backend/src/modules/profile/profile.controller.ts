@@ -24,6 +24,10 @@ export const profileController = {
     res.status(204).send();
   },
 
+  setBlockedAllergens(req: Request, res: Response) {
+    res.json(profileService.setBlockedAllergens(req.userId!, req.body.keys));
+  },
+
   setRestrictionActive(req: Request, res: Response) {
     res.json(profileService.setRestrictionActive(req.userId!, req.params.id, req.body.active));
   },

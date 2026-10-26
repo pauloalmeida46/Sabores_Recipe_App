@@ -5,13 +5,18 @@ import { Screen, SearchInput, Badge, Fab, FormField, Button } from '../component
 import { colors, radii, spacing, typography } from '../theme';
 import { TabScreenProps } from '../navigation/types';
 import {
+  ackExpiryAlerts,
   createPantryItem,
   deletePantryItem,
+  getExpiryAlerts,
   getPantryItems,
   updatePantryItem,
+  ExpiryAlertItem,
+  PantryEventType,
   PantryItem,
 } from '../api/pantry';
 import { formatExpiryLabel } from '../utils/expiry';
+import { useSyncPolling } from '../utils/sync';
 
 interface FormState {
   name: string;
@@ -36,6 +41,9 @@ export function PantryScreen({ navigation }: TabScreenProps<'Pantry'>) {
   const [items, setItems] = useState<PantryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // US-003: pantry items expiring within the account's configured lead time,
+  // not yet surfaced today (?newOnly=true) — shown as a dismissible banner.
+  const [expiryAlerts, setExpiryAlerts] = useState<ExpiryAlertItem[]>([]);
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -54,12 +62,32 @@ export function PantryScreen({ navigation }: TabScreenProps<'Pantry'>) {
         setError(err instanceof Error ? err.message : 'Não foi possível carregar a despensa.');
       })
       .finally(() => setLoading(false));
+
+    // Kept separate from the main load above so a hiccup fetching alerts
+    // never blocks the pantry list itself from rendering.
+    getExpiryAlerts(true)
+      .then((result) => setExpiryAlerts(result.alerts))
+      .catch(() => setExpiryAlerts([]));
   }, []);
+
+  /** Marks the current alerts as seen today and hides the banner. Optionally
+   * navigates to a suggested recipe first (US-003: "opening the notification
+   * suggests recipes prioritizing that ingredient"). */
+  function dismissExpiryAlerts(recipeId?: string) {
+    const itemIds = expiryAlerts.map((alert) => alert.item.id);
+    setExpiryAlerts([]);
+    ackExpiryAlerts(itemIds).catch(() => {});
+    if (recipeId) navigation.navigate('RecipeDetail', { recipeId });
+  }
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', load);
     return unsubscribe;
   }, [navigation, load]);
+
+  // US-064 — refetch the pantry when another device changes it (see
+  // utils/sync.ts's doc comment for the polling-based design).
+  useSyncPolling(['pantry'], load);
 
   const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category))), [items]);
 
@@ -151,29 +179,31 @@ export function PantryScreen({ navigation }: TabScreenProps<'Pantry'>) {
     }
   }
 
+  async function performDelete(reason: PantryEventType) {
+    if (!editingId) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await deletePantryItem(editingId, reason);
+      setModalVisible(false);
+      load();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Não foi possível excluir o item.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  // US-004: removing an item now classifies it as "usei" (consumido) or
+  // "descartei" (descartado) instead of a single generic "excluir", so the
+  // consumption/discard log behind restock suggestions and waste analysis
+  // has real data to work from.
   function handleDeletePress() {
     if (!editingId) return;
-    Alert.alert('Excluir item', `Remover "${form.name}" da despensa?`, [
+    Alert.alert('Você usou ou descartou este item?', `O que aconteceu com "${form.name}"?`, [
       { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir',
-        style: 'destructive',
-        onPress: async () => {
-          setSubmitting(true);
-          setSubmitError(null);
-          try {
-            await deletePantryItem(editingId);
-            setModalVisible(false);
-            load();
-          } catch (err) {
-            setSubmitError(
-              err instanceof Error ? err.message : 'Não foi possível excluir o item.'
-            );
-          } finally {
-            setSubmitting(false);
-          }
-        },
-      },
+      { text: 'Usei', style: 'destructive', onPress: () => performDelete('consumido') },
+      { text: 'Descartei', style: 'destructive', onPress: () => performDelete('descartado') },
     ]);
   }
 
@@ -181,6 +211,38 @@ export function PantryScreen({ navigation }: TabScreenProps<'Pantry'>) {
     <Screen>
       <View style={styles.content}>
         <Text style={[typography.screenTitle, styles.title]}>Despensa</Text>
+        <Pressable
+          onPress={() => navigation.navigate('PantryInsights')}
+          hitSlop={8}
+          style={styles.insightsLink}
+        >
+          <Feather name="bar-chart-2" size={14} color={colors.textSecondary} />
+          <Text style={styles.insightsLinkText}>Ver insights da despensa</Text>
+        </Pressable>
+
+        {!loading && expiryAlerts.length > 0 && (
+          <View style={styles.alertBanner}>
+            <View style={styles.alertHeader}>
+              <Badge label="Vencendo em breve" tone="solid" />
+              <Pressable onPress={() => dismissExpiryAlerts()} hitSlop={10}>
+                <Feather name="x" size={18} color={colors.ink} />
+              </Pressable>
+            </View>
+            <Text style={styles.alertText}>
+              {expiryAlerts.map((a) => a.item.name).join(', ')}{' '}
+              {expiryAlerts.length === 1 ? 'está' : 'estão'} perto da validade ou já venceu.
+            </Text>
+            {(() => {
+              const recipeId = expiryAlerts.flatMap((a) => a.suggestedRecipeIds)[0];
+              return recipeId ? (
+                <Pressable onPress={() => dismissExpiryAlerts(recipeId)} hitSlop={6}>
+                  <Text style={styles.alertLink}>Ver receita sugerida →</Text>
+                </Pressable>
+              ) : null;
+            })()}
+          </View>
+        )}
+
         <SearchInput
           value={query}
           onChangeText={setQuery}
@@ -336,7 +398,41 @@ const styles = StyleSheet.create({
   },
   title: {
     marginTop: spacing.s,
+    marginBottom: spacing.s,
+  },
+  insightsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     marginBottom: spacing.l,
+  },
+  insightsLinkText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  alertBanner: {
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.m,
+    padding: spacing.l,
+    marginBottom: spacing.l,
+  },
+  alertHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.s,
+  },
+  alertText: {
+    fontSize: 13,
+    color: colors.ink,
+    lineHeight: 19,
+  },
+  alertLink: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.ink,
+    marginTop: spacing.s,
   },
   search: {
     marginBottom: spacing.xl,

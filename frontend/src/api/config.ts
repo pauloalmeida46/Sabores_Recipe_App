@@ -35,4 +35,15 @@ function resolveApiHost(): string {
   return 'localhost';
 }
 
-export const API_BASE_URL = `http://${resolveApiHost()}:${API_PORT}/api`;
+export const SERVER_BASE_URL = `http://${resolveApiHost()}:${API_PORT}`;
+
+export const API_BASE_URL = `${SERVER_BASE_URL}/api`;
+
+/**
+ * The backend stores recipe photos as relative paths ("/uploads/<id>.jpg")
+ * because the host differs per device — this turns one into a loadable URL.
+ */
+export function resolveImageUrl(path: string | null | undefined): string | undefined {
+  if (!path) return undefined;
+  return /^https?:\/\//.test(path) ? path : `${SERVER_BASE_URL}${path}`;
+}

@@ -5,10 +5,17 @@
 import { AppError } from '../../utils/AppError';
 import { recipesRepository } from './recipes.repository';
 import { substitutionsService } from '../substitutions/substitutions.service';
+import { usageContextRepository } from './usage-context.repository';
 import { RecipeIngredient } from './recipes.types';
 
 export const applySubstitutionService = {
-  apply(recipeId: string, ingredientId: string, substitutionName: string): RecipeIngredient[] {
+  /**
+   * `ownerId` is optional — this route has no auth requirement (see
+   * recipes.routes.ts), so an anonymous call just skips recording usage
+   * context (US-056). When present, upserts/replaces this ingredient's
+   * entry in the account's "last used substitutions" for this recipe.
+   */
+  apply(recipeId: string, ingredientId: string, substitutionName: string, ownerId?: string): RecipeIngredient[] {
     const recipe = recipesRepository.findById(recipeId);
     if (!recipe) throw AppError.notFound(`Receita ${recipeId} não encontrada.`);
 
@@ -20,6 +27,14 @@ export const applySubstitutionService = {
       throw AppError.notFound(
         `Substituição "${substitutionName}" não encontrada para o ingrediente "${ingredient.name}".`
       );
+    }
+
+    if (ownerId) {
+      usageContextRepository.upsertSubstitution(ownerId, recipeId, {
+        ingredientId,
+        ingredientName: ingredient.name,
+        substitutionName: substitution.name,
+      });
     }
 
     return recipe.ingredients.map((i) =>

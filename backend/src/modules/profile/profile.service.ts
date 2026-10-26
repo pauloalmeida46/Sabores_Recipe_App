@@ -1,6 +1,7 @@
 import { AppError } from '../../utils/AppError';
 import { profileRepository } from './profile.repository';
 import { Profile, ProfilePatchInput, Restriction, RestrictionKind } from './profile.types';
+import { AllergenKey } from '../allergens/allergens';
 
 export const profileService = {
   get(ownerId: string): Profile {
@@ -33,6 +34,13 @@ export const profileService = {
     if (!removed) throw AppError.notFound(`Restrição ${id} não encontrada.`);
   },
 
+  /** "Não posso comer": exactly these allergens become the account's active restrictions. */
+  setBlockedAllergens(ownerId: string, keys: AllergenKey[]): Profile {
+    const profile = profileRepository.setBlockedAllergens(ownerId, keys);
+    if (!profile) throw AppError.notFound(`Perfil do usuário ${ownerId} não encontrado.`);
+    return profile;
+  },
+
   setRestrictionActive(ownerId: string, id: string, active: boolean): Restriction {
     const restriction = profileRepository.setRestrictionActive(ownerId, id, active);
     if (!restriction) throw AppError.notFound(`Restrição ${id} não encontrada.`);
@@ -53,7 +61,9 @@ export const profileService = {
     if (!profile) return new Set();
     return new Set(
       profile.restrictions
-        .filter((r) => r.active && r.kind === 'allergy' && r.allergenKey)
+        // Any active restriction tied to an allergen counts — including diet
+        // ones like Diabetes → açúcar.
+        .filter((r) => r.active && r.allergenKey)
         .map((r) => r.allergenKey as string)
     );
   },

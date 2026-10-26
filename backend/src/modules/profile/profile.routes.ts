@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { validateBody } from '../../middleware/validate';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { profileController } from './profile.controller';
+import { ALLERGEN_KEYS } from '../allergens/allergens';
 
 const restrictionSchema = z.object({
   label: z.string().trim().min(1, 'Rótulo é obrigatório.'),
@@ -11,6 +12,10 @@ const restrictionSchema = z.object({
   // name to match against recipe ingredients' `allergens` tags (e.g. "nozes"),
   // since the free-text label (e.g. "Alergia a nozes") won't match by itself.
   allergenKey: z.string().trim().min(1).optional(),
+});
+
+const blockedAllergensSchema = z.object({
+  keys: z.array(z.enum(ALLERGEN_KEYS)),
 });
 
 const restrictionActiveSchema = z.object({
@@ -42,6 +47,10 @@ const patchSchema = z.object({
   equipment: z
     .array(z.object({ id: z.string(), label: z.string(), active: z.boolean() }))
     .optional(),
+  // US-051 (RF90) — simple, optional attributes feeding the client-side
+  // social-recommendation similarity heuristic. Never required.
+  age: z.number().int().min(1).max(120).optional(),
+  region: z.string().trim().min(1).max(60).optional(),
 });
 
 export const profileRouter = Router();
@@ -52,6 +61,8 @@ profileRouter.use(requireAuth);
 profileRouter.get('/', profileController.get);
 profileRouter.patch('/', validateBody(patchSchema), profileController.patch);
 profileRouter.get('/restrictions', profileController.listRestrictions);
+// "Não posso comer" — sets the whole list of blocked allergens at once.
+profileRouter.put('/allergens', validateBody(blockedAllergensSchema), profileController.setBlockedAllergens);
 profileRouter.post('/restrictions', validateBody(restrictionSchema), profileController.addRestriction);
 profileRouter.patch(
   '/restrictions/:id',

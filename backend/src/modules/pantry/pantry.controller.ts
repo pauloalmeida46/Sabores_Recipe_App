@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { pantryService } from './pantry.service';
+import { PantryEventType } from './pantry.types';
 
 export const pantryController = {
   list(req: Request, res: Response) {
@@ -21,7 +22,11 @@ export const pantryController = {
   },
 
   remove(req: Request, res: Response) {
-    pantryService.remove(req.userId!, req.params.id);
+    // US-004: optional ?reason=consumido|descartado, default "consumido" —
+    // any other/missing value silently falls back rather than erroring,
+    // since this is just a classification hint for the consumption log.
+    const reason: PantryEventType = req.query.reason === 'descartado' ? 'descartado' : 'consumido';
+    pantryService.remove(req.userId!, req.params.id, reason);
     res.status(204).send();
   },
 };

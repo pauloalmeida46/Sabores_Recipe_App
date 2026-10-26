@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import { planService } from './plan.service';
-import { MealSlot, Weekday } from './plan.types';
+import { planGenerateService } from './plan-generate.service';
+import { planGenerateDietService } from './plan-generate-diet.service';
+import { planScheduleService } from './plan-schedule.service';
+import { MealSlot, PlanSlotRef, Weekday } from './plan.types';
 
 export const planController = {
   getWeek(req: Request, res: Response) {
@@ -12,6 +15,25 @@ export const planController = {
     const meal = req.params.meal as MealSlot;
     const day = planService.setMeal(req.userId!, weekday, meal, req.body.recipeId);
     res.json(day);
+  },
+
+  generate(req: Request, res: Response) {
+    res.json(planGenerateService.generate(req.userId!));
+  },
+
+  generateDiet(req: Request, res: Response) {
+    res.json(planGenerateDietService.generate(req.userId!));
+  },
+
+  daySchedule(req: Request, res: Response) {
+    const weekday = req.params.weekday as Weekday;
+    const completedStepIds: string[] = Array.isArray(req.body?.completedStepIds) ? req.body.completedStepIds : [];
+    res.json(planScheduleService.buildSchedule(req.userId!, weekday, completedStepIds));
+  },
+
+  swap(req: Request, res: Response) {
+    const { from, to } = req.body as { from: PlanSlotRef; to: PlanSlotRef };
+    res.json(planService.swap(req.userId!, from, to));
   },
 
   weekNutrition(req: Request, res: Response) {

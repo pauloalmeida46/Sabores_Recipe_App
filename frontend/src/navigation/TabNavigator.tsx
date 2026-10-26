@@ -5,7 +5,7 @@ import { TabParamList } from './types';
 import { colors } from '../theme';
 import { HomeScreen } from '../screens/HomeScreen';
 import { PantryScreen } from '../screens/PantryScreen';
-import { SearchScreen } from '../screens/SearchScreen';
+import { RecipesScreen } from '../screens/RecipesScreen';
 import { PlanScreen } from '../screens/PlanScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 
@@ -14,7 +14,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 const ICONS: Record<keyof TabParamList, keyof typeof Feather.glyphMap> = {
   Home: 'home',
   Pantry: 'archive',
-  Search: 'search',
+  Recipes: 'book-open',
   Plan: 'calendar',
   Profile: 'user',
 };
@@ -22,7 +22,7 @@ const ICONS: Record<keyof TabParamList, keyof typeof Feather.glyphMap> = {
 const LABELS: Record<keyof TabParamList, string> = {
   Home: 'Início',
   Pantry: 'Despensa',
-  Search: 'Buscar',
+  Recipes: 'Receitas',
   Plan: 'Planejar',
   Profile: 'Perfil',
 };
@@ -49,7 +49,7 @@ export function TabNavigator() {
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: LABELS.Home }} />
       <Tab.Screen name="Pantry" component={PantryScreen} options={{ title: LABELS.Pantry }} />
-      <Tab.Screen name="Search" component={SearchScreen} options={{ title: LABELS.Search }} />
+      <Tab.Screen name="Recipes" component={RecipesScreen} options={{ title: LABELS.Recipes }} />
       <Tab.Screen name="Plan" component={PlanScreen} options={{ title: LABELS.Plan }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: LABELS.Profile }} />
     </Tab.Navigator>

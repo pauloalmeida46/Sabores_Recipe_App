@@ -36,6 +36,9 @@ export const pantryRepository = {
       updatedAt: now,
     };
     store.pantryItems.set(item.id, item);
+    // US-064 — log this mutation so other devices' polling pick it up (see
+    // modules/sync/sync.service.ts).
+    store.logSyncChange(ownerId, 'pantry', item.id);
     return item;
   },
 
@@ -44,6 +47,7 @@ export const pantryRepository = {
     if (!item) throw new Error(`Pantry item ${id} not found`);
     item.quantity += delta;
     item.updatedAt = new Date().toISOString();
+    store.logSyncChange(item.ownerId, 'pantry', item.id);
     return item;
   },
 
@@ -51,10 +55,29 @@ export const pantryRepository = {
     const item = store.pantryItems.get(id);
     if (!item) return undefined;
     Object.assign(item, patch, { updatedAt: new Date().toISOString() });
+    store.logSyncChange(item.ownerId, 'pantry', item.id);
     return item;
   },
 
   remove(id: string): boolean {
-    return store.pantryItems.delete(id);
+    const item = store.pantryItems.get(id);
+    const deleted = store.pantryItems.delete(id);
+    if (deleted && item) store.logSyncChange(item.ownerId, 'pantry', id);
+    return deleted;
+  },
+
+  // --- Expiry alert dedup log (US-003 "no duplicate alert same day") -----
+
+  /** Ids already surfaced as an alert today (`dateKey` = `YYYY-MM-DD`) for this owner. */
+  getLoggedAlertIds(ownerId: string, dateKey: string): Set<string> {
+    return store.pantryAlertLog.get(`${ownerId}::${dateKey}`) ?? new Set<string>();
+  },
+
+  /** Adds the given item ids to today's logged-alert set for this owner (creating it if absent). */
+  logAlertIds(ownerId: string, dateKey: string, itemIds: string[]): void {
+    const key = `${ownerId}::${dateKey}`;
+    const existing = store.pantryAlertLog.get(key) ?? new Set<string>();
+    for (const id of itemIds) existing.add(id);
+    store.pantryAlertLog.set(key, existing);
   },
 };

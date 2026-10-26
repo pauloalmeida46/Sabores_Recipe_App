@@ -1,11 +1,25 @@
 import { store } from '../../db/store';
+import { AllergenDeclarations } from '../allergens/allergens';
+import { techniquesRepository } from '../techniques/techniques.repository';
 import {
   Recipe,
   RecipeCreateInput,
   RecipeDraft,
   RecipeDraftPayload,
+  RecipeRating,
   RecipeVariant,
 } from './recipes.types';
+
+/** Ingredient-tagged allergens plus the ones the creator declared "sim". */
+function aggregateAllergens(
+  ingredients: RecipeCreateInput['ingredients'],
+  declarations: AllergenDeclarations | undefined
+): string[] {
+  const declared = Object.entries(declarations ?? {})
+    .filter(([, answer]) => answer === 'yes')
+    .map(([key]) => key);
+  return Array.from(new Set([...ingredients.flatMap((i) => i.allergens ?? []), ...declared]));
+}
 
 export const recipesRepository = {
   list(): Recipe[] {
@@ -23,6 +37,7 @@ export const recipesRepository = {
       title: input.title,
       cuisine: input.cuisine,
       glyph: input.glyph ?? 'fork',
+      imageUrl: input.imageUrl ?? null,
       difficulty: input.difficulty,
       servings: input.servings,
       prepTimeMin: input.prepTimeMin,
@@ -36,17 +51,26 @@ export const recipesRepository = {
       costPerServing: input.costPerServing ?? 0,
       tags: input.tags ?? [],
       dietTags: input.dietTags ?? [],
-      allergens: Array.from(new Set(input.ingredients.flatMap((i) => i.allergens ?? []))),
+      allergens: aggregateAllergens(input.ingredients, input.allergenDeclarations),
+      allergenDeclarations: input.allergenDeclarations,
       ingredientInfoComplete: input.ingredientInfoComplete ?? true,
       equipmentCapacityLiters: input.equipmentCapacityLiters,
       equipmentNeeded: input.equipmentNeeded ?? [],
       season: input.season,
+      // US-027: defaults to 'principal' whenever not explicitly set.
+      course: input.course ?? 'principal',
+      // US-069: auto-associate techniques mentioned in the steps (see
+      // techniquesRepository.deriveTechniqueIds's doc comment).
+      techniques: techniquesRepository.deriveTechniqueIds(input.steps.map((s) => s.text)),
       usageCount: 0,
       lastUsedAt: null,
       ingredients: input.ingredients,
       steps: input.steps,
       nutrition: [],
       createdByUserId,
+      // US-065 — defaults to 'public' (today's unchanged shared-catalog behavior).
+      visibility: input.visibility ?? 'public',
+      ratings: [],
       createdAt: now,
       updatedAt: now,
     };
@@ -63,6 +87,8 @@ export const recipesRepository = {
       title: input.title,
       cuisine: input.cuisine,
       glyph: input.glyph ?? existing.glyph,
+      // undefined = keep the current photo; null = remove it.
+      imageUrl: input.imageUrl !== undefined ? input.imageUrl : existing.imageUrl ?? null,
       difficulty: input.difficulty,
       servings: input.servings,
       prepTimeMin: input.prepTimeMin,
@@ -72,11 +98,20 @@ export const recipesRepository = {
       costPerServing: input.costPerServing ?? existing.costPerServing,
       tags: input.tags ?? existing.tags,
       dietTags: input.dietTags ?? existing.dietTags,
-      allergens: Array.from(new Set(input.ingredients.flatMap((i) => i.allergens ?? []))),
+      allergenDeclarations: input.allergenDeclarations ?? existing.allergenDeclarations,
+      allergens: aggregateAllergens(
+        input.ingredients,
+        input.allergenDeclarations ?? existing.allergenDeclarations
+      ),
       ingredientInfoComplete: input.ingredientInfoComplete ?? existing.ingredientInfoComplete,
       equipmentCapacityLiters: input.equipmentCapacityLiters ?? existing.equipmentCapacityLiters,
       equipmentNeeded: input.equipmentNeeded ?? existing.equipmentNeeded,
       season: input.season ?? existing.season,
+      course: input.course ?? existing.course ?? 'principal',
+      visibility: input.visibility ?? existing.visibility ?? 'public',
+      // Steps may have changed, so technique associations are re-derived from
+      // scratch rather than merged with the previous value.
+      techniques: techniquesRepository.deriveTechniqueIds(input.steps.map((s) => s.text)),
       pantryTotal: input.ingredients.length,
       ingredients: input.ingredients,
       steps: input.steps,
@@ -94,6 +129,30 @@ export const recipesRepository = {
 
   remove(id: string): boolean {
     return store.recipes.delete(id);
+  },
+
+  /** Inserts or replaces `rating.userId`'s rating on the recipe. */
+  upsertRating(recipeId: string, rating: RecipeRating): Recipe | undefined {
+    const recipe = store.recipes.get(recipeId);
+    if (!recipe) return undefined;
+    const others = (recipe.ratings ?? []).filter((r) => r.userId !== rating.userId);
+    recipe.ratings = [...others, rating];
+    return recipe;
+  },
+
+  /** US-052 — how many distinct recipes this account has rated (reputation proxy input). */
+  countRatingsByUser(userId: string): number {
+    let count = 0;
+    for (const recipe of store.recipes.values()) {
+      if (recipe.ratings?.some((r) => r.userId === userId)) count += 1;
+    }
+    return count;
+  },
+
+  removeVariantsOf(baseRecipeId: string): void {
+    for (const [id, variant] of store.recipeVariants) {
+      if (variant.baseRecipeId === baseRecipeId) store.recipeVariants.delete(id);
+    }
   },
 
   trackUse(id: string): Recipe | undefined {
@@ -152,5 +211,18 @@ export const recipesRepository = {
     return Array.from(store.recipeVariants.values()).filter(
       (v) => v.baseRecipeId === baseRecipeId && v.ownerId === ownerId
     );
+  },
+
+  findVariantById(id: string): RecipeVariant | undefined {
+    return store.recipeVariants.get(id);
+  },
+
+  /** US-055 — inserts or replaces `rating.userId`'s rating on this VARIANT (separate from the base recipe's `ratings`, see recipes.types.ts). */
+  upsertVariantRating(variantId: string, rating: RecipeRating): RecipeVariant | undefined {
+    const variant = store.recipeVariants.get(variantId);
+    if (!variant) return undefined;
+    const others = (variant.ratings ?? []).filter((r) => r.userId !== rating.userId);
+    variant.ratings = [...others, rating];
+    return variant;
   },
 };

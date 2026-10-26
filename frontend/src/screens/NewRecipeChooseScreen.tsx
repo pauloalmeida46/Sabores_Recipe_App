@@ -6,7 +6,7 @@ import { Screen, HeaderBar } from '../components';
 import { colors, radii, spacing, typography } from '../theme';
 import { RootScreenProps } from '../navigation/types';
 
-type OptionKey = 'manual' | 'photo' | 'import';
+type OptionKey = 'manual' | 'photo' | 'import' | 'qr';
 
 const OPTIONS: {
   key: OptionKey;
@@ -21,6 +21,15 @@ const OPTIONS: {
     icon: 'link',
     title: 'Importar de um link ou arquivo',
     subtitle: 'Cole a URL ou envie um arquivo .txt',
+  },
+  {
+    // US-062 — grouped here (rather than a new tab/RecipesScreen entry) since
+    // this is just another way of starting a new recipe, same family as the
+    // other three options above.
+    key: 'qr',
+    icon: 'maximize',
+    title: 'Ler QR code',
+    subtitle: 'Importe uma receita compartilhada por QR code, mesmo sem internet',
   },
 ];
 
@@ -65,9 +74,10 @@ export function NewRecipeChooseScreen({ navigation }: RootScreenProps<'NewRecipe
       navigation.navigate('NewRecipeForm');
     } else if (key === 'photo') {
       handlePhotoOption();
+    } else if (key === 'import') {
+      navigation.navigate('ImportRecipe');
     } else {
-      // Importar de um link ou arquivo — fora do escopo do Sprint 1, mantido como estava.
-      navigation.navigate('NewRecipeForm');
+      navigation.navigate('ScanRecipeQr');
     }
   }
 

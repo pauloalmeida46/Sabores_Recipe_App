@@ -11,6 +11,16 @@ import { substitutionsRouter } from './modules/substitutions/substitutions.route
 import { profileRouter } from './modules/profile/profile.routes';
 import { planRouter } from './modules/plan/plan.routes';
 import { timersRouter } from './modules/timers/timers.routes';
+import { uploadsRouter } from './modules/uploads/uploads.routes';
+import { UPLOADS_DIR, UPLOADS_PUBLIC_PREFIX } from './modules/uploads/uploads.service';
+import { techniquesRouter } from './modules/techniques/techniques.routes';
+import { occasionsRouter } from './modules/occasions/occasions.routes';
+import { collectionsRouter } from './modules/collections/collections.routes';
+import { shoppingListRouter } from './modules/shoppinglist/shoppinglist.routes';
+import { socialRouter } from './modules/social/social.routes';
+import { syncRouter } from './modules/sync/sync.routes';
+import { backupRouter } from './modules/backup/backup.routes';
+import { assistantRouter } from './modules/assistant/assistant.routes';
 
 export const app = express();
 
@@ -38,6 +48,11 @@ app.use((req, res, next) => {
   res.on('finish', () => {
     if (req.method !== 'GET' && res.statusCode >= 200 && res.statusCode < 300) {
       store.scheduleSave();
+      // US-065 — opportunistic daily-backup check (cheap no-op once today's
+      // file already exists) so a long-running dev server that crosses
+      // midnight still gets a fresh backup on its next mutating request,
+      // not just at the next restart. See db/backup.ts's doc comment.
+      store.maybeRunDailyBackup();
     }
   });
   next();
@@ -55,6 +70,18 @@ app.use('/api/ingredients', substitutionsRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/plan', planRouter);
 app.use('/api/timers', timersRouter);
+app.use('/api/uploads', uploadsRouter);
+app.use('/api/techniques', techniquesRouter);
+app.use('/api/occasions', occasionsRouter);
+app.use('/api/collections', collectionsRouter);
+app.use('/api/shopping-list', shoppingListRouter);
+app.use('/api/social', socialRouter);
+app.use('/api/sync', syncRouter);
+app.use('/api/backup', backupRouter);
+app.use('/api/assistant', assistantRouter);
+
+// Recipe photos uploaded via POST /api/uploads/images.
+app.use(UPLOADS_PUBLIC_PREFIX, express.static(UPLOADS_DIR));
 
 app.use(notFoundHandler);
 app.use(errorHandler);

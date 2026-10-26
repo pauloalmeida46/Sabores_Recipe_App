@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Recipe } from '../data/types';
 import { Placeholder } from './Placeholder';
+import { IntoleranceBadge } from './IntoleranceBadge';
 import { colors, radii, spacing, typography } from '../theme';
 
 interface RecipeHeroCardProps {
@@ -13,7 +14,7 @@ interface RecipeHeroCardProps {
 export function RecipeHeroCard({ recipe, onPress }: RecipeHeroCardProps) {
   return (
     <Pressable onPress={onPress} style={styles.card}>
-      <Placeholder glyph={recipe.glyph} style={styles.image} />
+      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} style={styles.image} />
       <View style={styles.body}>
         <Text style={typography.cardTitle}>{recipe.title}</Text>
         <View style={styles.metaRow}>
@@ -24,6 +25,7 @@ export function RecipeHeroCard({ recipe, onPress }: RecipeHeroCardProps) {
           <Text style={styles.meta}>
             Usa {recipe.pantryHave}/{recipe.pantryTotal} itens da despensa
           </Text>
+          {recipe.unsafe && <IntoleranceBadge style={styles.status} />}
         </View>
         {recipe.safeForRestrictions && (
           <View style={styles.safeBadge}>
@@ -48,6 +50,7 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 0,
   },
+  status: { marginLeft: spacing.s },
   body: {
     padding: spacing.l,
   },

@@ -13,8 +13,12 @@
  *    "propositalmente excluem"; a richer version would also require an
  *    explicit `deliberatelyExcludes` tag on the recipe, which isn't part of
  *    the seeded model.
+ *  - `technique` (US-015) keeps recipes whose auto-derived `techniques` list
+ *    (see techniques.repository.ts's deriveTechniqueIds) includes the given
+ *    technique id.
  */
 import { Recipe } from './recipes.types';
+import { recipeAllergenStatus } from '../allergens/allergens';
 import { recipesRepository } from './recipes.repository';
 import { attachSafetyToMany } from '../safety/safety.service';
 import { normalizeText } from '../../utils/normalize';
@@ -26,8 +30,13 @@ interface ActiveFilter {
   predicate: (recipe: Recipe) => boolean;
 }
 
-function buildFilters(params: SearchParams): ActiveFilter[] {
+function buildFilters(params: SearchParams, ownerId?: string): ActiveFilter[] {
   const filters: ActiveFilter[] = [];
+
+  if (params.mine) {
+    // Anonymous requests have no recipes of their own.
+    filters.push({ key: 'mine', label: 'minhas receitas', predicate: (r) => !!ownerId && r.createdByUserId === ownerId });
+  }
 
   if (params.q) {
     const q = normalizeText(params.q);
@@ -63,10 +72,7 @@ function buildFilters(params: SearchParams): ActiveFilter[] {
       key: 'allergens',
       label: 'alérgenos',
       predicate: (r) => {
-        const recipeAllergens = new Set(
-          r.ingredients.flatMap((i) => [...(i.allergens ?? []), ...(i.containsTraceAllergens ?? [])]).map(normalizeText)
-        );
-        return !allergens.some((a) => recipeAllergens.has(a));
+        return !allergens.some((a) => recipeAllergenStatus(r, a) === 'yes');
       },
     });
   }
@@ -85,6 +91,15 @@ function buildFilters(params: SearchParams): ActiveFilter[] {
         const recipeEquipment = new Set(r.equipmentNeeded.map(normalizeText));
         return equipment.every((e) => recipeEquipment.has(e));
       },
+    });
+  }
+
+  if (params.technique) {
+    const technique = normalizeText(params.technique);
+    filters.push({
+      key: 'technique',
+      label: 'técnica',
+      predicate: (r) => r.techniques.some((t) => normalizeText(t) === technique),
     });
   }
 
@@ -143,7 +158,7 @@ export interface SearchResult {
 
 export const searchService = {
   search(params: SearchParams, ownerId?: string): SearchResult {
-    const filters = buildFilters(params);
+    const filters = buildFilters(params, ownerId);
     const all = recipesRepository.list();
     const matches = all.filter((r) => filters.every((f) => f.predicate(r)));
 

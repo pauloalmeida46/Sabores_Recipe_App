@@ -15,6 +15,13 @@ export interface SubstitutionOption {
   confidence: SubstitutionConfidence;
   ratio: number;
   functionalNotes: string;
+  /**
+   * US-042 — whether the logged-in account already has this substitution in
+   * their pantry; always `false` for an anonymous request. The backend
+   * already re-sorts `substitutions` so `inPantry: true` entries come first
+   * (then by confidence) — the client renders the list in that order as-is.
+   */
+  inPantry: boolean;
 }
 
 export interface SubstitutionLookupResult {

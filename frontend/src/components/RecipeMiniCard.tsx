@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Recipe } from '../data/types';
 import { Placeholder } from './Placeholder';
+import { IntoleranceBadge } from './IntoleranceBadge';
 import { colors, radii, spacing } from '../theme';
 
 interface RecipeMiniCardProps {
@@ -12,14 +13,17 @@ interface RecipeMiniCardProps {
 export function RecipeMiniCard({ recipe, onPress }: RecipeMiniCardProps) {
   return (
     <Pressable onPress={onPress} style={styles.card}>
-      <Placeholder glyph={recipe.glyph} rounded style={styles.image} />
+      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.image} />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>
           {recipe.title}
         </Text>
-        <Text style={styles.meta}>
-          {recipe.durationMin} min · {recipe.difficulty}
-        </Text>
+        <View style={styles.metaRow}>
+          <Text style={styles.meta}>
+            {recipe.durationMin} min · {recipe.difficulty}
+          </Text>
+          {recipe.unsafe && <IntoleranceBadge />}
+        </View>
       </View>
     </Pressable>
   );
@@ -43,9 +47,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.ink,
   },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 },
   meta: {
     fontSize: 12,
     color: colors.textSecondary,
-    marginTop: 2,
   },
 });

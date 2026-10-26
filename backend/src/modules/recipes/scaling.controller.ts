@@ -9,7 +9,7 @@ export const scalingController = {
     if (!targetServings || Number.isNaN(targetServings)) {
       throw AppError.badRequest('targetServings é obrigatório e deve ser um número.');
     }
-    res.json(scalingService.scale(req.params.id, targetServings));
+    res.json(scalingService.scale(req.params.id, targetServings, req.userId));
   },
 
   applySubstitution(req: Request, res: Response) {
@@ -17,7 +17,7 @@ export const scalingController = {
     if (!ingredientId || !substitutionName) {
       throw AppError.badRequest('ingredientId e substitutionName são obrigatórios.');
     }
-    const ingredients = applySubstitutionService.apply(req.params.id, ingredientId, substitutionName);
+    const ingredients = applySubstitutionService.apply(req.params.id, ingredientId, substitutionName, req.userId);
     res.json({ recipeId: req.params.id, ingredients });
   },
 };

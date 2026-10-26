@@ -78,6 +78,8 @@ export const duplicateService = {
       title: choices.title === 'keepDraft' && draft.title ? draft.title : existing.title,
       cuisine: existing.cuisine,
       glyph: existing.glyph,
+      imageUrl: existing.imageUrl,
+      allergenDeclarations: existing.allergenDeclarations,
       difficulty: existing.difficulty,
       servings: existing.servings,
       prepTimeMin: existing.prepTimeMin,

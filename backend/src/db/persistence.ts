@@ -30,7 +30,8 @@ export function writeSnapshot(data: Record<string, unknown>): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  fs.writeFileSync(DB_FILE, JSON.stringify(data), 'utf-8');
+  // Indented so data/db.json is readable when opened in an editor.
+  fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 let debounceTimer: NodeJS.Timeout | undefined;
