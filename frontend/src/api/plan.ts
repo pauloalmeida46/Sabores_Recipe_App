@@ -10,14 +10,13 @@ export interface PlanMeal {
 
 export interface PlanDay {
   weekday: Weekday;
-  dateLabel: string;
   almoco: PlanMeal;
   jantar: PlanMeal;
   lanche: PlanMeal;
 }
 
+/** A single, perpetual "current week" keyed only by weekday name — no dates/month (see backend plan.types.ts). */
 export interface PlanWeek {
-  weekLabel: string;
   days: PlanDay[];
 }
 
@@ -29,6 +28,11 @@ export interface PlanSlot {
 
 export function getPlanWeek(): Promise<PlanWeek> {
   return apiGet<PlanWeek>('/plan/week');
+}
+
+/** "Limpar planejamento da semana" — empties every slot for the account's current week. */
+export function clearPlanWeek(): Promise<PlanWeek> {
+  return apiPost<PlanWeek>('/plan/week/clear', { confirm: true });
 }
 
 /** Puts `recipeId` in the slot (or empties it with null); returns the updated day. */
@@ -105,4 +109,29 @@ export interface PlanScheduleResult {
 
 export function getDaySchedule(weekday: Weekday, completedStepIds: string[] = []): Promise<PlanScheduleResult> {
   return apiPost<PlanScheduleResult>(`/plan/${encodeURIComponent(weekday)}/schedule`, { completedStepIds });
+}
+
+/**
+ * US-026 — equipment-conflict check between two recipes planned for the same
+ * meal. See app/backend/src/modules/plan/compatibility.service.ts for the
+ * solo-timeline simulation this is based on. `conflicts` is always empty
+ * when `compatible` is true; `suggestion` is only present when it's false.
+ */
+export interface CompatibilityConflict {
+  stationLabel: string;
+  windowStartSec: number;
+  windowEndSec: number;
+}
+
+export interface CompatibilityResult {
+  compatible: boolean;
+  recipeATitle: string;
+  recipeBTitle: string;
+  conflicts: CompatibilityConflict[];
+  suggestion?: string;
+}
+
+export function checkCompatibility(recipeAId: string, recipeBId: string): Promise<CompatibilityResult> {
+  const qs = new URLSearchParams({ recipeAId, recipeBId });
+  return apiGet<CompatibilityResult>(`/plan/compatibility?${qs.toString()}`);
 }

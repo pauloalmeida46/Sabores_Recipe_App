@@ -7,8 +7,19 @@ import { Platform } from 'react-native';
 export const API_PORT = 4000;
 
 /**
- * Resolves the host the phone/emulator running Expo Go should use to reach
- * the developer's machine (where the backend runs).
+ * Fixed backend URL baked into the build via `extra.apiBaseUrl` (see
+ * app.config.js, which reads it from the `API_BASE_URL` env var — set per
+ * build profile in eas.json). Only present in a build made with that env var
+ * set, i.e. an EAS build (preview/production). A standalone build has no
+ * Metro/dev-server to discover a LAN IP from at all, so this takes priority
+ * over `resolveApiHost()` below whenever it's set.
+ */
+const configuredServerUrl = Constants.expoConfig?.extra?.apiBaseUrl as string | undefined;
+
+/**
+ * Resolves the host the phone/emulator running Expo Go (or a dev client)
+ * should use to reach the developer's machine (where the backend runs) —
+ * ONLY used when `configuredServerUrl` above is absent, i.e. in local dev.
  *
  * `Constants.expoConfig?.hostUri` is populated by the Expo dev server with
  * something like "192.168.1.5:8081" (verified against the SDK 57 type
@@ -35,7 +46,7 @@ function resolveApiHost(): string {
   return 'localhost';
 }
 
-export const SERVER_BASE_URL = `http://${resolveApiHost()}:${API_PORT}`;
+export const SERVER_BASE_URL = configuredServerUrl ?? `http://${resolveApiHost()}:${API_PORT}`;
 
 export const API_BASE_URL = `${SERVER_BASE_URL}/api`;
 

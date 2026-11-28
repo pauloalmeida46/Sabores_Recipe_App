@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Location from 'expo-location';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { Screen, RecipeListItem, Chip, SelectableRow, FormField, Button } from '../components';
 import { Recipe } from '../data/types';
 import { colors, radii, spacing, typography } from '../theme';
@@ -14,7 +15,7 @@ import { normalize as normalizeLabel } from '../utils/allergens';
 import { parseVoiceIntent } from '../utils/voiceIntent';
 import { Season, seasonForLocation } from '../utils/season';
 
-const QUICK_FILTERS = ['Todas', 'Minhas receitas', 'Rápidas', 'Modo rápido', 'Vegetariano', 'Sem glúten'] as const;
+const QUICK_FILTERS = ['Todas', 'Minhas receitas', 'Rápidas', 'Modo rápido', 'Vegetariano', 'Sem glúten', 'Bebidas'] as const;
 const PREP_TIMES = ['Até 15 minutos', 'Até 30 minutos', 'Até 1 hora', 'Sem limite'];
 // Fixed a pre-existing mock bug: the backend's real `Recipe.difficulty` enum is
 // 'Fácil' | 'Intermediário' | 'Avançado' — 'Iniciante' never matched any real
@@ -185,6 +186,8 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
         highlightIngredient: highlightIngredient.trim() || undefined,
         excludeIngredient: excludeIngredient.trim() || undefined,
         mine: quickFilter === 'Minhas receitas',
+        // US-068 — 'Bebidas' shows ONLY drink recipes; every other quick filter leaves category unset (comida + bebida together).
+        category: quickFilter === 'Bebidas' ? 'bebida' : undefined,
       })
         .then((result) => {
           setResults(result.results);
@@ -283,6 +286,14 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
       const position = await Location.getCurrentPositionAsync({});
       const season = seasonForLocation(position.coords.latitude);
       setSeasonLabel(season);
+      if (season === null) {
+        // Tropical latitude (see utils/season.ts) — no dominant season to
+        // filter by. Searching with no filter would just dump the entire
+        // catalog here, looking like the list above it duplicated; show the
+        // explanatory message instead and nothing else.
+        setSeasonResults([]);
+        return;
+      }
       const result = await searchRecipes({ season });
       setSeasonResults(result.results);
     } catch (err) {
@@ -292,18 +303,68 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
     }
   }
 
-  // US-016: voice search simulation — see utils/voiceIntent.ts for what's
-  // real (the keyword-based intent parser) vs. what's a stand-in (there's no
-  // real microphone/transcription in this build).
+  // US-016: real on-device speech-to-text (expo-speech-recognition, OS-level,
+  // no API key) transcribes into `voiceText`; utils/voiceIntent.ts's
+  // keyword-based intent parser (real, not mocked) then extracts filters from
+  // that text exactly as it did from typed text before. Typing stays as a
+  // fallback input (e.g. this native module doesn't run in Expo Go, only in
+  // a real build) — the parser doesn't care which one filled the field.
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
   const [voiceText, setVoiceText] = useState('');
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const [voiceSummary, setVoiceSummary] = useState<string | null>(null);
+  const [micListening, setMicListening] = useState(false);
+
+  useSpeechRecognitionEvent('result', (event) => {
+    const transcript = event.results[0]?.transcript;
+    if (transcript) setVoiceText(transcript);
+  });
+  useSpeechRecognitionEvent('end', () => setMicListening(false));
+  useSpeechRecognitionEvent('error', (event) => {
+    setMicListening(false);
+    if (event.error === 'no-speech') return; // user just didn't say anything — no need to alarm them
+    setVoiceFeedback(event.message || 'Não foi possível reconhecer a fala. Tente novamente.');
+  });
+
+  async function toggleMic() {
+    if (micListening) {
+      ExpoSpeechRecognitionModule.stop();
+      return;
+    }
+    try {
+      const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permissão necessária', 'Precisamos de acesso ao microfone para a busca por voz.');
+        return;
+      }
+      setVoiceFeedback(null);
+      setMicListening(true);
+      ExpoSpeechRecognitionModule.start({ lang: 'pt-BR', interimResults: true });
+    } catch {
+      setMicListening(false);
+      Alert.alert(
+        'Recurso indisponível neste modo',
+        'A busca por voz com microfone só funciona num app instalado (build) — não funciona no Expo Go. ' +
+          'Você pode continuar digitando abaixo.'
+      );
+    }
+  }
 
   function openVoiceModal() {
     setVoiceText('');
     setVoiceFeedback(null);
     setVoiceModalVisible(true);
+  }
+
+  function closeVoiceModal() {
+    if (micListening) {
+      try {
+        ExpoSpeechRecognitionModule.abort();
+      } catch {
+        // Not linked (Expo Go) — nothing was actually listening, safe to ignore.
+      }
+    }
+    setVoiceModalVisible(false);
   }
 
   function submitVoiceSearch() {
@@ -314,7 +375,7 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
       return;
     }
     const { params, matchedKeywords } = parseVoiceIntent(voiceText);
-    setVoiceModalVisible(false);
+    closeVoiceModal();
     setQuickFilter('Todas');
     setShowFilters(matchedKeywords.length > 0);
     setQuery(params.q ?? '');
@@ -364,11 +425,8 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
           <Pressable onPress={openVoiceModal} hitSlop={8} style={styles.icon}>
             <Feather name="mic" size={18} color={colors.textSecondary} />
           </Pressable>
-          <Feather name="camera" size={18} color={colors.textSecondary} />
         </View>
-        <Text style={styles.hint}>
-          Toque no microfone para buscar por voz, ou na câmera para buscar por foto de um prato
-        </Text>
+        <Text style={styles.hint}>Toque no microfone para buscar por voz</Text>
         {!!voiceSummary && <Text style={styles.hint}>{voiceSummary}</Text>}
 
         <View style={styles.chipsRow}>
@@ -415,6 +473,11 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
             </Text>
           </Pressable>
           {!!seasonError && <Text style={styles.hint}>{seasonError}</Text>}
+          {!seasonError && seasonResults && seasonLabel === null && (
+            <Text style={styles.hint}>
+              Sua região fica perto do equador e não tem estações bem definidas — mostrando receitas de todas as estações.
+            </Text>
+          )}
           {!seasonError && !!seasonLabel && seasonResults && (
             <Text style={styles.hint}>
               Estação detectada: {seasonLabel}
@@ -532,23 +595,33 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
         visible={voiceModalVisible}
         animationType="slide"
         transparent
-        onRequestClose={() => setVoiceModalVisible(false)}
+        onRequestClose={closeVoiceModal}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={typography.cardTitleSmall}>Busca por voz</Text>
-              <Pressable onPress={() => setVoiceModalVisible(false)} hitSlop={10}>
+              <Pressable onPress={closeVoiceModal} hitSlop={10}>
                 <Feather name="x" size={22} color={colors.ink} />
               </Pressable>
             </View>
 
             <Text style={styles.modalSubtitle}>
-              Diga o que você quer cozinhar. (Simulação: digite abaixo o que você falaria — este
-              app não tem microfone/transcrição de voz reais nesta versão. O texto é interpretado
-              por um analisador de intenção local baseado em palavras-chave, que gera a mesma
-              busca que você faria digitando.)
+              Diga o que você quer cozinhar, ou digite abaixo. O reconhecimento de fala é real
+              (processado pelo próprio sistema do aparelho), mas o entendimento do que você disse
+              usa um analisador de palavras-chave simples, não um modelo de linguagem completo —
+              frases fora do padrão viram uma busca por texto comum.
             </Text>
+
+            <Pressable
+              onPress={toggleMic}
+              style={[styles.micButton, micListening && styles.micButtonActive]}
+            >
+              <Feather name={micListening ? 'square' : 'mic'} size={20} color={micListening ? colors.white : colors.ink} />
+              <Text style={[styles.micButtonText, micListening && styles.micButtonTextActive]}>
+                {micListening ? 'Ouvindo… toque para parar' : 'Toque para falar'}
+              </Text>
+            </Pressable>
 
             <FormField
               label="O que você quer cozinhar?"
@@ -739,6 +812,20 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     marginBottom: spacing.l,
   },
+  micButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.s,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.s,
+    paddingVertical: spacing.m,
+    marginBottom: spacing.l,
+  },
+  micButtonActive: { backgroundColor: colors.black, borderColor: colors.black },
+  micButtonText: { fontSize: 14, fontWeight: '500', color: colors.ink },
+  micButtonTextActive: { color: colors.white },
   submitError: {
     fontSize: 12,
     color: colors.danger,

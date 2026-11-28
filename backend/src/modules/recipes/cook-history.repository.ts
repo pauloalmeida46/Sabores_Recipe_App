@@ -9,6 +9,7 @@ export interface CookHistoryCreateInput {
 export interface CookHistoryPatchInput {
   note?: string;
   photoUrl?: string | null;
+  hadLeftovers?: boolean;
 }
 
 /**
@@ -53,6 +54,17 @@ export const cookHistoryRepository = {
     return ids;
   },
 
+  /**
+   * US-006 — entries from the last `withinDays` days marked `hadLeftovers`,
+   * newest first (AC: "prioritize what sobrou mais recentemente").
+   */
+  recentLeftoverEntries(ownerId: string, withinDays: number): CookHistoryEntry[] {
+    const sinceIso = new Date(Date.now() - withinDays * 24 * 60 * 60 * 1000).toISOString();
+    return Array.from(store.cookHistoryEntries.values())
+      .filter((e) => e.ownerId === ownerId && e.hadLeftovers && e.completedAt >= sinceIso)
+      .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  },
+
   update(id: string, patch: CookHistoryPatchInput): CookHistoryEntry | undefined {
     const existing = store.cookHistoryEntries.get(id);
     if (!existing) return undefined;
@@ -60,6 +72,7 @@ export const cookHistoryRepository = {
       ...existing,
       ...('note' in patch ? { note: patch.note } : {}),
       ...('photoUrl' in patch ? { photoUrl: patch.photoUrl } : {}),
+      ...('hadLeftovers' in patch ? { hadLeftovers: patch.hadLeftovers } : {}),
     };
     store.cookHistoryEntries.set(id, updated);
     return updated;

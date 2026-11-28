@@ -59,6 +59,10 @@ export const recipesRepository = {
       season: input.season,
       // US-027: defaults to 'principal' whenever not explicitly set.
       course: input.course ?? 'principal',
+      // US-068: defaults to 'comida' whenever not explicitly set.
+      category: input.category ?? 'comida',
+      alcoholContent: input.alcoholContent,
+      sugarRatio: input.sugarRatio,
       // US-069: auto-associate techniques mentioned in the steps (see
       // techniquesRepository.deriveTechniqueIds's doc comment).
       techniques: techniquesRepository.deriveTechniqueIds(input.steps.map((s) => s.text)),
@@ -108,6 +112,9 @@ export const recipesRepository = {
       equipmentNeeded: input.equipmentNeeded ?? existing.equipmentNeeded,
       season: input.season ?? existing.season,
       course: input.course ?? existing.course ?? 'principal',
+      category: input.category ?? existing.category ?? 'comida',
+      alcoholContent: input.alcoholContent ?? existing.alcoholContent,
+      sugarRatio: input.sugarRatio ?? existing.sugarRatio,
       visibility: input.visibility ?? existing.visibility ?? 'public',
       // Steps may have changed, so technique associations are re-derived from
       // scratch rather than merged with the previous value.

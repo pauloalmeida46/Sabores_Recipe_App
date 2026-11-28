@@ -3,11 +3,16 @@ import { planService } from './plan.service';
 import { planGenerateService } from './plan-generate.service';
 import { planGenerateDietService } from './plan-generate-diet.service';
 import { planScheduleService } from './plan-schedule.service';
+import { compatibilityService } from './compatibility.service';
 import { MealSlot, PlanSlotRef, Weekday } from './plan.types';
 
 export const planController = {
   getWeek(req: Request, res: Response) {
     res.json(planService.getWeek(req.userId!));
+  },
+
+  clearWeek(req: Request, res: Response) {
+    res.json(planService.clearWeek(req.userId!));
   },
 
   setMeal(req: Request, res: Response) {
@@ -42,5 +47,10 @@ export const planController = {
 
   weekNutritionComparison(req: Request, res: Response) {
     res.json(planService.weekNutritionComparison(req.userId!));
+  },
+
+  compatibility(req: Request, res: Response) {
+    const { recipeAId, recipeBId } = req.query as { recipeAId: string; recipeBId: string };
+    res.json(compatibilityService.check(recipeAId, recipeBId));
   },
 };

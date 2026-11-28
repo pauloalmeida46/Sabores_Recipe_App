@@ -51,6 +51,16 @@ export interface Profile {
    */
   age?: number;
   region?: string;
+  /**
+   * US-024 (RF59) — optional anthropometric data; ALL THREE must be present
+   * for the weight-goal adjustment in plan-generate-diet.service.ts to kick
+   * in (AC3: with any missing, that adjustment layer is simply skipped and
+   * diet-plan generation behaves exactly as before). The PDF doesn't specify
+   * where these are captured — kept as plain profile fields, same as `age`.
+   */
+  heightCm?: number;
+  currentWeightKg?: number;
+  goalWeightKg?: number;
 }
 
 export interface ProfilePatchInput {
@@ -63,4 +73,17 @@ export interface ProfilePatchInput {
   /** US-051 — simple, optional, editable like the rest of the profile. */
   age?: number;
   region?: string;
+  /** US-024 — see Profile's own doc comment for these three fields. */
+  heightCm?: number;
+  currentWeightKg?: number;
+  goalWeightKg?: number;
+}
+
+/**
+ * Response shape of GET /api/profile (US-024) — `bmi` is derived on every
+ * read from `heightCm`/`currentWeightKg` (never stored, so it's always
+ * consistent with whatever was patched last), `null` when either is missing.
+ */
+export interface ProfileWithBmi extends Profile {
+  bmi: number | null;
 }

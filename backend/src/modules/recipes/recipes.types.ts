@@ -8,6 +8,10 @@ export type SafetyStatus = 'certified' | 'unsafe' | 'unknown';
 export type RecipeVisibility = 'public' | 'private';
 /** US-027: a recipe's role on the table — only 'principal' gets accompaniment suggestions. */
 export type RecipeCourse = 'principal' | 'acompanhamento' | 'entrada' | 'sobremesa';
+/** US-068: distinguishes drink recipes (which use alcoholContent/sugarRatio below) from food. */
+export type RecipeCategory = 'comida' | 'bebida';
+/** US-050 (RF88-89): computed, never stored — see difficulty.service.ts#computeSkillLevel. */
+export type SkillLevel = 'Iniciante' | 'Intermediário' | 'Avançado';
 
 export interface RecipeIngredient {
   id: string;
@@ -89,6 +93,12 @@ export interface Recipe {
   equipmentCapacityLiters?: number;
   equipmentNeeded: string[];
   season?: string;
+  /** US-068 — defaults to 'comida' everywhere not explicitly set. Only a 'bebida' recipe meaningfully uses alcoholContent/sugarRatio below. */
+  category?: RecipeCategory;
+  /** US-068 — % ABV; only meaningful when category is 'bebida'. */
+  alcoholContent?: number;
+  /** US-068 — grams of sugar per serving; only meaningful when category is 'bebida'. */
+  sugarRatio?: number;
   /**
    * US-027 (RF47): the recipe's role on the table. Defaults to 'principal'
    * everywhere it's not explicitly set — both in recipesRepository.create()
@@ -145,6 +155,8 @@ export interface RecipeWithSafety extends Omit<Recipe, 'ratings'> {
    * omitted/`null` entirely for a non-favorite or anonymous request.
    */
   usageContext?: { lastServings?: number; lastSubstitutions: RecipeUsageContext['lastSubstitutions'] } | null;
+  /** US-050 — computed fresh on every read from objective recipe data, never stored (see difficulty.service.ts). */
+  skillLevel: SkillLevel;
 }
 
 export interface RecipeDraftPayload {
@@ -163,6 +175,9 @@ export interface RecipeDraftPayload {
   equipmentNeeded?: string[];
   equipmentCapacityLiters?: number;
   season?: string;
+  category?: RecipeCategory;
+  alcoholContent?: number;
+  sugarRatio?: number;
   costPerServing?: number;
   ingredients?: RecipeIngredient[];
   steps?: RecipeStep[];
@@ -229,6 +244,8 @@ export interface CookHistoryEntry {
   completedAt: string;
   note?: string;
   photoUrl?: string | null;
+  /** US-006 — set from RateRecipeScreen's "Sobrou comida?" checkbox; drives suggestions.service.ts's leftover-reuse suggestions. */
+  hadLeftovers?: boolean;
 }
 
 /**
@@ -279,6 +296,9 @@ export interface RecipeCreateInput {
   equipmentNeeded?: string[];
   season?: string;
   course?: RecipeCourse;
+  category?: RecipeCategory;
+  alcoholContent?: number;
+  sugarRatio?: number;
   ingredientInfoComplete?: boolean;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];

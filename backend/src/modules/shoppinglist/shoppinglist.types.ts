@@ -53,7 +53,6 @@ export interface ShoppingListCategoryGroup {
 
 /** GET /api/shopping-list (US-057). */
 export interface ShoppingListResult {
-  weekLabel: string;
   categories: ShoppingListCategoryGroup[];
 }
 

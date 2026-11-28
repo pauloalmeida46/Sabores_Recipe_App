@@ -37,7 +37,7 @@ import { PantryEvent, PantryItem } from '../modules/pantry/pantry.types';
 import { Profile } from '../modules/profile/profile.types';
 import { PlanDay, Weekday } from '../modules/plan/plan.types';
 import { Timer } from '../modules/timers/timers.types';
-import { Substitution } from '../modules/substitutions/substitutions.types';
+import { Substitution, SubstitutionHistoryEntry } from '../modules/substitutions/substitutions.types';
 import { HouseholdMeasureOverride } from '../modules/conversions/conversions.types';
 import { NutritionPer100g } from '../modules/nutrition/nutrition.types';
 import type { Session, User } from '../modules/auth/auth.types';
@@ -54,7 +54,6 @@ import {
   seedPantryItems,
   seedProfile,
   seedPlanDays,
-  seedPlanWeekLabel,
   seedSubstitutions,
   seedHouseholdMeasures,
   seedIngredientDensities,
@@ -78,12 +77,12 @@ class Store {
   timers = new Map<string, Timer>();
   /** Keyed by ownerId — each account has its own week, keyed internally by Weekday. */
   planWeeks = new Map<string, Map<Weekday, PlanDay>>();
-  /** Keyed by ownerId. */
-  planWeekLabels = new Map<string, string>();
   /** Keyed by ownerId → set of favorited recipe ids (minimal prerequisite plumbing for US-023/US-056). */
   favorites = new Map<string, Set<string>>();
   /** Keyed by normalized ingredient name. */
   substitutions = new Map<string, Substitution[]>();
+  /** US-043 — keyed by ownerId, append-only log of applied substitutions — see substitutions.repository.ts. */
+  substitutionHistory = new Map<string, SubstitutionHistoryEntry[]>();
   /** Keyed by normalized measure name; value keeps the original display name (with accents). */
   householdMeasureDefaults = new Map<string, HouseholdMeasureDefault>();
   /** Keyed by `${ownerId}::${normalizedMeasureName}`. */
@@ -210,7 +209,6 @@ class Store {
     const demoWeek = new Map<Weekday, PlanDay>();
     for (const day of seedPlanDays) demoWeek.set(day.weekday, day);
     this.planWeeks.set(DEMO_USER_ID, demoWeek);
-    this.planWeekLabels.set(DEMO_USER_ID, seedPlanWeekLabel);
     this.profiles.set(seedProfile.ownerId, seedProfile);
     for (const [key, subs] of Object.entries(seedSubstitutions)) {
       this.substitutions.set(normalizeText(key), subs);
@@ -249,8 +247,6 @@ class Store {
     this.timers = new Map(entries<[string, Timer]>('timers'));
     const planWeeksEntries = entries<[string, Array<[Weekday, PlanDay]>]>('planWeeks');
     this.planWeeks = new Map(planWeeksEntries.map(([ownerId, days]) => [ownerId, new Map(days)]));
-    const planWeekLabelsEntries = entries<[string, string]>('planWeekLabels');
-    this.planWeekLabels = new Map(planWeekLabelsEntries);
     const favoritesEntries = entries<[string, string[]]>('favorites');
     this.favorites = new Map(favoritesEntries.map(([ownerId, ids]) => [ownerId, new Set(ids)]));
     // Backward-compat fallback for a snapshot written before plan became
@@ -260,9 +256,9 @@ class Store {
       const legacyDays = entries<[Weekday, PlanDay]>('planDays');
       const demoWeek = new Map<Weekday, PlanDay>(legacyDays.length > 0 ? legacyDays : seedPlanDays.map((d) => [d.weekday, d]));
       this.planWeeks.set(DEMO_USER_ID, demoWeek);
-      this.planWeekLabels.set(DEMO_USER_ID, (snapshot.planWeekLabel as string | undefined) ?? seedPlanWeekLabel);
     }
     this.substitutions = new Map(entries<[string, Substitution[]]>('substitutions'));
+    this.substitutionHistory = new Map(entries<[string, SubstitutionHistoryEntry[]]>('substitutionHistory'));
     this.householdMeasureDefaults = new Map(entries<[string, HouseholdMeasureDefault]>('householdMeasureDefaults'));
     this.householdMeasureOverrides = new Map(entries<[string, HouseholdMeasureOverride]>('householdMeasureOverrides'));
     this.ingredientDensities = new Map(entries<[string, number]>('ingredientDensities'));
@@ -416,9 +412,9 @@ class Store {
       planWeeks: Array.from(this.planWeeks.entries()).map(
         ([ownerId, days]) => [ownerId, Array.from(days.entries())] as const
       ),
-      planWeekLabels: Array.from(this.planWeekLabels.entries()),
       favorites: Array.from(this.favorites.entries()).map(([ownerId, ids]) => [ownerId, Array.from(ids)] as const),
       substitutions: Array.from(this.substitutions.entries()),
+      substitutionHistory: Array.from(this.substitutionHistory.entries()),
       householdMeasureDefaults: Array.from(this.householdMeasureDefaults.entries()),
       householdMeasureOverrides: Array.from(this.householdMeasureOverrides.entries()),
       ingredientDensities: Array.from(this.ingredientDensities.entries()),

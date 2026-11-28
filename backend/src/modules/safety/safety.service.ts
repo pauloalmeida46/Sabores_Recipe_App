@@ -12,6 +12,7 @@ import { profileService } from '../profile/profile.service';
 import { recipeAllergenStatus } from '../allergens/allergens';
 import { favoritesRepository } from '../recipes/favorites.repository';
 import { usageContextRepository } from '../recipes/usage-context.repository';
+import { computeSkillLevel } from '../recipes/difficulty.service';
 
 /**
  * For each allergen the viewer can't eat:
@@ -85,6 +86,8 @@ function toClient(recipe: Recipe, activeAllergenKeys: Set<string>, ownerId?: str
     usageContext: isFavorite
       ? usageContext && { lastServings: usageContext.lastServings, lastSubstitutions: usageContext.lastSubstitutions }
       : null,
+    // US-050 — computed fresh on every read, same spot as safety (never stored).
+    skillLevel: computeSkillLevel(recipe),
   };
 }
 

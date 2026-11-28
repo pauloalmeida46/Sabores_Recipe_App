@@ -1,29 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { colors, radii, spacing, typography } from '../theme';
 import { RootScreenProps } from '../navigation/types';
-import { getRecipe, RecipeDetail } from '../api/recipes';
+import { getRecipe, getRecipeVideoUrl, RecipeDetail } from '../api/recipes';
 import { StepIllustration } from '../components';
 
 /**
  * ============================================================================
  * US-040 (RF70-71) — "gerar vídeo curto a partir da receita".
  *
- * HONESTY NOTE: this project has NO video encoding/export library — no
- * ffmpeg, no server-side or client-side video composition capability — and
- * adding one is out of scope for this task. NOTHING here produces an actual
- * video FILE, and there is deliberately no fake "save"/"share video" button
- * (that would misrepresent what the app can do). What this screen DOES do,
- * honestly: a real, working in-app "watch/listen to the recipe like a
- * video" experience — it auto-advances through the recipe's steps as
- * full-screen text cards (reusing the US-033 icon illustrations when the
- * recipe has no photo) while narrating each step aloud with expo-speech
- * (reusing the US-030 TTS setup). The only sharing offered is a plain-text
- * recap via React Native's built-in Share API — genuinely real and free —
- * explicitly labeled "compartilhar receita em texto", never "vídeo".
+ * HONESTY NOTE: there IS now a real generated .mp4 (see the backend's
+ * video.service.ts) — a silent slideshow of one card per step, captioned
+ * with the instruction text, NOT a narrated video: this project still has no
+ * server-side text-to-speech, so audio narration only happens live, in-app,
+ * via expo-speech (below) — it's never baked into the downloaded file.
+ * "Baixar/compartilhar vídeo" below downloads that real file and hands it to
+ * the OS share sheet; the in-app auto-advancing/narrated walkthrough is a
+ * separate, additional experience, not a stand-in for the file anymore.
  * ============================================================================
  */
 
@@ -43,6 +41,7 @@ export function RecipeVideoModeScreen({ navigation, route }: RootScreenProps<'Re
   const [error, setError] = useState<string | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const [downloadingVideo, setDownloadingVideo] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -91,6 +90,34 @@ export function RecipeVideoModeScreen({ navigation, route }: RootScreenProps<'Re
       Speech.stop();
     };
   }, []);
+
+  // Video generation (ffmpeg, server-side) can take noticeably longer than a
+  // normal API call for a long recipe — there's no fixed client-side timeout
+  // here (expo-file-system's downloadFileAsync doesn't expose one), so this
+  // just shows a spinner + label for however long it genuinely takes instead
+  // of guessing a cutoff.
+  async function handleDownloadVideo() {
+    if (!recipe || downloadingVideo) return;
+    setDownloadingVideo(true);
+    try {
+      const destination = new File(new Directory(Paths.cache), `receita-${recipe.id}.mp4`);
+      const downloaded = await File.downloadFileAsync(getRecipeVideoUrl(recipe.id), destination, {
+        idempotent: true,
+      });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(downloaded.uri, { mimeType: 'video/mp4' });
+      } else {
+        Alert.alert('Vídeo baixado', `Salvo em: ${downloaded.uri}`);
+      }
+    } catch (err) {
+      Alert.alert(
+        'Não foi possível gerar o vídeo',
+        err instanceof Error ? err.message : 'Tente novamente em alguns instantes.'
+      );
+    } finally {
+      setDownloadingVideo(false);
+    }
+  }
 
   function handleShareTextRecap() {
     if (!recipe) return;
@@ -144,8 +171,8 @@ export function RecipeVideoModeScreen({ navigation, route }: RootScreenProps<'Re
       </View>
 
       <Text style={styles.disclaimer}>
-        Modo vídeo narrado — apresentação dos passos com narração dentro do app. Não gera nem exporta um
-        arquivo de vídeo real.
+        Narração ao vivo, aqui no app. O vídeo baixável abaixo é um resumo em slides (sem narração), gerado de
+        verdade a partir desta receita.
       </Text>
 
       <View style={styles.center}>
@@ -172,6 +199,21 @@ export function RecipeVideoModeScreen({ navigation, route }: RootScreenProps<'Re
           <Feather name="skip-forward" size={20} color={colors.kitchenText} />
         </Pressable>
       </View>
+
+      <Pressable
+        onPress={handleDownloadVideo}
+        disabled={downloadingVideo}
+        style={[styles.shareTextButton, downloadingVideo && styles.controlDisabled]}
+      >
+        {downloadingVideo ? (
+          <ActivityIndicator size="small" color={colors.kitchenText} />
+        ) : (
+          <Feather name="download" size={14} color={colors.kitchenText} />
+        )}
+        <Text style={styles.shareTextLabel}>
+          {downloadingVideo ? 'Gerando vídeo…' : 'Baixar/compartilhar vídeo'}
+        </Text>
+      </Pressable>
 
       <Pressable onPress={handleShareTextRecap} style={styles.shareTextButton}>
         <Feather name="share-2" size={14} color={colors.kitchenText} />

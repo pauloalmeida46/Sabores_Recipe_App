@@ -22,6 +22,12 @@ export interface SubstitutionOption {
    * (then by confidence) — the client renders the list in that order as-is.
    */
   inPantry: boolean;
+  /**
+   * US-043 — whether this account's own most recent substitution choice for
+   * this ingredient (in ANY recipe) was this option; always `false` for an
+   * anonymous request. The backend sorts this ahead of `inPantry`.
+   */
+  previouslyUsed: boolean;
 }
 
 export interface SubstitutionLookupResult {

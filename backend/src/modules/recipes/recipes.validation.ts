@@ -48,6 +48,11 @@ export const recipeCreateSchema = z.object({
   equipmentNeeded: z.array(z.string()).optional(),
   season: z.string().optional(),
   course: z.enum(['principal', 'acompanhamento', 'entrada', 'sobremesa']).optional(),
+  // US-068 — only meaningful when category is 'bebida', but not cross-validated
+  // against it: an unused field on a 'comida' recipe is harmless.
+  category: z.enum(['comida', 'bebida']).optional(),
+  alcoholContent: z.number().min(0).max(100).optional(),
+  sugarRatio: z.number().nonnegative().optional(),
   // US-065 — optional, defaults to 'public' when omitted (see recipes.types.ts).
   visibility: z.enum(['public', 'private']).optional(),
   ingredientInfoComplete: z.boolean().optional(),
@@ -109,6 +114,9 @@ export function validateRecipeStructure(raw: z.infer<typeof recipeCreateSchema>)
     equipmentNeeded: raw.equipmentNeeded,
     season: raw.season,
     course: raw.course,
+    category: raw.category,
+    alcoholContent: raw.alcoholContent,
+    sugarRatio: raw.sugarRatio,
     visibility: raw.visibility,
     // With declarations, "complete" means every allergen question was answered
     // sim/não — a "não sei" keeps the recipe from being certified (US-045 AC3).

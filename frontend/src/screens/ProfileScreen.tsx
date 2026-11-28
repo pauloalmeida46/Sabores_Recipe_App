@@ -42,6 +42,10 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
   // here and parsed/trimmed on save.
   const [age, setAge] = useState('');
   const [region, setRegion] = useState('');
+  // US-024 (RF59) — optional; kept as free text like age/region, parsed on save.
+  const [heightCm, setHeightCm] = useState('');
+  const [currentWeightKg, setCurrentWeightKg] = useState('');
+  const [goalWeightKg, setGoalWeightKg] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [allergenSaving, setAllergenSaving] = useState<AllergenKey | null>(null);
@@ -56,6 +60,9 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         setEquipmentActive(new Set(data.equipment.filter((e) => e.active).map((e) => e.id)));
         setAge(data.age != null ? String(data.age) : '');
         setRegion(data.region ?? '');
+        setHeightCm(data.heightCm != null ? String(data.heightCm) : '');
+        setCurrentWeightKg(data.currentWeightKg != null ? String(data.currentWeightKg) : '');
+        setGoalWeightKg(data.goalWeightKg != null ? String(data.goalWeightKg) : '');
       })
       .catch((err) => {
         setProfile(null);
@@ -119,11 +126,17 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         active: equipmentActive.has(e.id),
       }));
       const parsedAge = parseInt(age, 10);
+      const parsedHeight = parseFloat(heightCm);
+      const parsedCurrentWeight = parseFloat(currentWeightKg);
+      const parsedGoalWeight = parseFloat(goalWeightKg);
       const updated = await patchProfile({
         skillLevel: skill,
         equipment,
         age: Number.isFinite(parsedAge) && parsedAge > 0 ? parsedAge : undefined,
         region: region.trim() || undefined,
+        heightCm: Number.isFinite(parsedHeight) && parsedHeight > 0 ? parsedHeight : undefined,
+        currentWeightKg: Number.isFinite(parsedCurrentWeight) && parsedCurrentWeight > 0 ? parsedCurrentWeight : undefined,
+        goalWeightKg: Number.isFinite(parsedGoalWeight) && parsedGoalWeight > 0 ? parsedGoalWeight : undefined,
       });
       setProfile(updated);
     } catch (err) {
@@ -247,6 +260,54 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               </View>
             </View>
 
+            {/* US-024 (RF59) — all three optional; with every field set, the
+                diet-plan generator (US-023) nudges portions/frequency toward
+                the weight goal (see plan-generate-diet.service.ts). Leaving
+                any blank keeps diet-plan generation exactly as before. */}
+            <Text style={[styles.sectionLabel, styles.sectionSpacing]}>META DE PESO E IMC</Text>
+            <Text style={styles.sectionHint}>
+              Opcional — preenchendo os três campos, o plano de dieta (aba Plan) passa a ajustar porções conforme seu
+              progresso em relação à meta.
+            </Text>
+            <View style={styles.aboutRow}>
+              <View style={styles.aboutField}>
+                <Text style={styles.aboutFieldLabel}>Altura (cm)</Text>
+                <TextInput
+                  value={heightCm}
+                  onChangeText={(value) => setHeightCm(value.replace(/[^0-9.]/g, ''))}
+                  placeholder="ex: 170"
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="decimal-pad"
+                  style={styles.aboutInput}
+                />
+              </View>
+              <View style={styles.aboutField}>
+                <Text style={styles.aboutFieldLabel}>Peso atual (kg)</Text>
+                <TextInput
+                  value={currentWeightKg}
+                  onChangeText={(value) => setCurrentWeightKg(value.replace(/[^0-9.]/g, ''))}
+                  placeholder="ex: 70"
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="decimal-pad"
+                  style={styles.aboutInput}
+                />
+              </View>
+              <View style={styles.aboutField}>
+                <Text style={styles.aboutFieldLabel}>Peso-meta (kg)</Text>
+                <TextInput
+                  value={goalWeightKg}
+                  onChangeText={(value) => setGoalWeightKg(value.replace(/[^0-9.]/g, ''))}
+                  placeholder="ex: 65"
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="decimal-pad"
+                  style={styles.aboutInput}
+                />
+              </View>
+            </View>
+            {profile.bmi != null && (
+              <Text style={styles.sectionHint}>IMC atual: {profile.bmi}</Text>
+            )}
+
             <Text style={[styles.sectionLabel, styles.sectionSpacing]}>NÍVEL DE HABILIDADE</Text>
             <View style={styles.segmented}>
               {SKILL_LEVELS.map((level) => {
@@ -305,7 +366,6 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               </View>
               <Feather name="chevron-right" size={18} color={colors.textTertiary} />
             </Pressable>
-
             <Text style={[styles.sectionLabel, styles.sectionSpacing]}>PREFERÊNCIAS</Text>
             <View style={styles.prefRow}>
               <Text style={styles.prefLabel}>Notificações de validade</Text>

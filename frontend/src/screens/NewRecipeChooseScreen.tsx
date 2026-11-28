@@ -1,10 +1,12 @@
-import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import TextRecognition from '@react-native-ml-kit/text-recognition';
 import { Screen, HeaderBar } from '../components';
 import { colors, radii, spacing, typography } from '../theme';
 import { RootScreenProps } from '../navigation/types';
+import { importRecipeFromText } from '../api/recipes';
 
 type OptionKey = 'manual' | 'photo' | 'import' | 'qr';
 
@@ -34,6 +36,55 @@ const OPTIONS: {
 ];
 
 export function NewRecipeChooseScreen({ navigation }: RootScreenProps<'NewRecipeChoose'>) {
+  // US-008 — on-device OCR (ML Kit) reads the photo, then the extracted text
+  // goes through the SAME heuristic parser as US-009's text import
+  // (`/recipes/import/text`) — there is no separate "image recognition"
+  // backend endpoint, the parser doesn't care where its input text came
+  // from. ML Kit is a native module, so this step doesn't work in Expo Go
+  // (only in a real build) — handled explicitly below, not left to crash.
+  const [processingPhoto, setProcessingPhoto] = useState(false);
+
+  async function extractFromPhoto(photoUri: string) {
+    setProcessingPhoto(true);
+    try {
+      let ocrText: string;
+      try {
+        const result = await TextRecognition.recognize(photoUri);
+        ocrText = result.text;
+      } catch {
+        Alert.alert(
+          'Recurso indisponível neste modo',
+          'A leitura de texto na foto só funciona num app instalado (build) — não funciona no Expo Go. ' +
+            'Você pode continuar e preencher a receita manualmente com a foto já anexada.'
+        );
+        navigation.navigate('NewRecipeForm', { photoUri });
+        return;
+      }
+
+      if (!ocrText.trim()) {
+        Alert.alert(
+          'Nenhum texto encontrado',
+          'Não conseguimos identificar texto nessa foto. Tente outra foto mais nítida, ou preencha manualmente.'
+        );
+        navigation.navigate('NewRecipeForm', { photoUri });
+        return;
+      }
+
+      try {
+        const draft = await importRecipeFromText(ocrText);
+        navigation.navigate('NewRecipeForm', { photoUri, importedDraft: draft });
+      } catch (err) {
+        Alert.alert(
+          'Não foi possível organizar os dados',
+          err instanceof Error ? err.message : 'Tente outra foto, ou preencha manualmente.'
+        );
+        navigation.navigate('NewRecipeForm', { photoUri });
+      }
+    } finally {
+      setProcessingPhoto(false);
+    }
+  }
+
   async function openCamera() {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
@@ -43,7 +94,7 @@ export function NewRecipeChooseScreen({ navigation }: RootScreenProps<'NewRecipe
 
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (result.canceled || !result.assets?.length) return;
-    navigation.navigate('NewRecipeForm', { photoUri: result.assets[0].uri });
+    await extractFromPhoto(result.assets[0].uri);
   }
 
   async function openLibrary() {
@@ -58,7 +109,7 @@ export function NewRecipeChooseScreen({ navigation }: RootScreenProps<'NewRecipe
 
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (result.canceled || !result.assets?.length) return;
-    navigation.navigate('NewRecipeForm', { photoUri: result.assets[0].uri });
+    await extractFromPhoto(result.assets[0].uri);
   }
 
   function handlePhotoOption() {
@@ -70,6 +121,7 @@ export function NewRecipeChooseScreen({ navigation }: RootScreenProps<'NewRecipe
   }
 
   function handleOptionPress(key: OptionKey) {
+    if (processingPhoto) return;
     if (key === 'manual') {
       navigation.navigate('NewRecipeForm');
     } else if (key === 'photo') {
@@ -87,8 +139,20 @@ export function NewRecipeChooseScreen({ navigation }: RootScreenProps<'NewRecipe
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.subtitle}>Como você quer cadastrar sua receita?</Text>
 
+        {processingPhoto && (
+          <View style={styles.processingBox}>
+            <ActivityIndicator color={colors.ink} />
+            <Text style={styles.processingText}>Lendo o texto da foto…</Text>
+          </View>
+        )}
+
         {OPTIONS.map((option) => (
-          <Pressable key={option.key} style={styles.card} onPress={() => handleOptionPress(option.key)}>
+          <Pressable
+            key={option.key}
+            style={[styles.card, processingPhoto && styles.cardDisabled]}
+            onPress={() => handleOptionPress(option.key)}
+            disabled={processingPhoto}
+          >
             <View style={styles.iconCircle}>
               <Feather name={option.icon} size={20} color={colors.ink} />
             </View>
@@ -123,6 +187,18 @@ const styles = StyleSheet.create({
     padding: spacing.l,
     marginBottom: spacing.l,
   },
+  cardDisabled: { opacity: 0.5 },
+  processingBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.m,
+    padding: spacing.l,
+    marginBottom: spacing.l,
+    gap: spacing.s,
+  },
+  processingText: { fontSize: 13, color: colors.textSecondary },
   iconCircle: {
     width: 48,
     height: 48,

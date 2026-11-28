@@ -5,6 +5,7 @@
 import { AppError } from '../../utils/AppError';
 import { recipesRepository } from './recipes.repository';
 import { substitutionsService } from '../substitutions/substitutions.service';
+import { substitutionsRepository } from '../substitutions/substitutions.repository';
 import { usageContextRepository } from './usage-context.repository';
 import { RecipeIngredient } from './recipes.types';
 
@@ -34,6 +35,15 @@ export const applySubstitutionService = {
         ingredientId,
         ingredientName: ingredient.name,
         substitutionName: substitution.name,
+      });
+      // US-043 — append-only log (distinct from usageContextRepository's
+      // "last used per recipe" above): this one is read back by ingredient
+      // name across ALL recipes, to resurface the same choice next time.
+      substitutionsRepository.recordHistory(ownerId, {
+        ingredientName: ingredient.name,
+        substitutionName: substitution.name,
+        recipeId,
+        appliedAt: new Date().toISOString(),
       });
     }
 

@@ -88,14 +88,43 @@ export function BackupScreen({ navigation }: RootScreenProps<'Backup'>) {
     setExporting(true);
     try {
       const payload = await exportEncryptedBackup(exportPassword);
-      const fileName = `sabores-backup-${payload.createdAt.slice(0, 10)}.json`;
+      const baseName = `sabores-backup-${payload.createdAt.slice(0, 10)}`;
+      const fileName = `${baseName}.json`;
+      const content = JSON.stringify(payload, null, 2);
+
+      // Android — a real folder picker (Storage Access Framework), so the
+      // file lands somewhere visible (e.g. Downloads) instead of only this
+      // app's private sandbox. A bare Share.share() with a file:// URI from
+      // that sandbox is unreliable on Android as a way to actually SAVE the
+      // file anywhere — most share targets can't read it, only hand it off
+      // to another app (WhatsApp, a text editor...). iOS keeps the path
+      // below as-is: its own share sheet already has a working "Salvar em
+      // Arquivos" option, so there's nothing to fix there.
+      if (Platform.OS === 'android') {
+        const permission = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+        if (permission.granted) {
+          const fileUri = await FileSystem.StorageAccessFramework.createFileAsync(
+            permission.directoryUri,
+            baseName,
+            'application/json'
+          );
+          await FileSystem.writeAsStringAsync(fileUri, content);
+          Alert.alert(
+            'Backup exportado',
+            `Arquivo "${fileName}" salvo na pasta escolhida. Guarde a senha: sem ela, ninguém consegue abrir o arquivo.`
+          );
+          setExportPassword('');
+          return;
+        }
+        // Picker cancelled/denied — fall through to the share-sheet path
+        // below so export still works somehow instead of dead-ending.
+      }
+
       const fileUri = `${FileSystem.documentDirectory ?? ''}${fileName}`;
-      await FileSystem.writeAsStringAsync(fileUri, JSON.stringify(payload, null, 2));
+      await FileSystem.writeAsStringAsync(fileUri, content);
       try {
         await Share.share(
-          Platform.OS === 'web'
-            ? { message: JSON.stringify(payload, null, 2), title: fileName }
-            : { url: fileUri, title: fileName }
+          Platform.OS === 'web' ? { message: content, title: fileName } : { url: fileUri, title: fileName }
         );
       } catch {
         // Sharing is best-effort — the file is already saved locally either way.

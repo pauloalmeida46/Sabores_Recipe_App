@@ -51,6 +51,10 @@ const patchSchema = z.object({
   // social-recommendation similarity heuristic. Never required.
   age: z.number().int().min(1).max(120).optional(),
   region: z.string().trim().min(1).max(60).optional(),
+  // US-024 — optional anthropometric data; see Profile's doc comment in profile.types.ts.
+  heightCm: z.number().positive().max(300).optional(),
+  currentWeightKg: z.number().positive().max(500).optional(),
+  goalWeightKg: z.number().positive().max(500).optional(),
 });
 
 export const profileRouter = Router();

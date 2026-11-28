@@ -12,6 +12,18 @@ import {
   OccasionDetail,
 } from '../api/occasions';
 import { listRecipes, RecipeDetail } from '../api/recipes';
+import { checkCompatibility, CompatibilityResult } from '../api/plan';
+
+/** Every distinct unordered pair from a list of recipe ids (US-026 checks pairs, not the whole menu at once). */
+function distinctPairs(ids: string[]): [string, string][] {
+  const pairs: [string, string][] = [];
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      pairs.push([ids[i], ids[j]]);
+    }
+  }
+  return pairs;
+}
 
 /**
  * US-022 — a single screen covering both the create form (no `occasionId`
@@ -82,6 +94,8 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
   const [detailError, setDetailError] = useState<string | null>(null);
   const [guestCountDraft, setGuestCountDraft] = useState<number | null>(null);
   const [recalculating, setRecalculating] = useState(false);
+  const [compatibilityResults, setCompatibilityResults] = useState<CompatibilityResult[]>([]);
+  const [compatibilityLoading, setCompatibilityLoading] = useState(false);
 
   useEffect(() => {
     if (!occasionId) return;
@@ -122,6 +136,37 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
       clearTimeout(timeout);
     };
   }, [guestCountDraft, occasionId, detail]);
+
+  // US-026 — check every pair of recipes in this occasion's menu for
+  // equipment conflicts (e.g. two needing the oven at once). Keyed off the
+  // JOINED ids (a stable string), not the array itself — `detail` gets a
+  // brand-new `recipeIds` array reference on every guest-count PATCH even
+  // when the recipes themselves didn't change, and compatibility only
+  // depends on WHICH recipes are in the menu, not on portion sizes.
+  const recipeIdsKey = (detail?.occasion.recipeIds ?? []).join(',');
+  useEffect(() => {
+    const ids = recipeIdsKey ? recipeIdsKey.split(',') : [];
+    const pairs = distinctPairs(ids);
+    if (pairs.length === 0) {
+      setCompatibilityResults([]);
+      return;
+    }
+    let cancelled = false;
+    setCompatibilityLoading(true);
+    Promise.all(pairs.map(([a, b]) => checkCompatibility(a, b)))
+      .then((results) => {
+        if (!cancelled) setCompatibilityResults(results);
+      })
+      .catch(() => {
+        if (!cancelled) setCompatibilityResults([]);
+      })
+      .finally(() => {
+        if (!cancelled) setCompatibilityLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [recipeIdsKey]);
 
   function handleDelete() {
     if (!occasionId) return;
@@ -225,6 +270,32 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
               </View>
             ))
           )}
+
+          <Text style={[styles.sectionLabel, styles.sectionSpacing]}>COMPATIBILIDADE ENTRE AS RECEITAS</Text>
+          {compatibilityLoading && <ActivityIndicator color={colors.ink} style={styles.spinner} />}
+          {!compatibilityLoading && detail.occasion.recipeIds.length < 2 && (
+            <Text style={styles.emptyHint}>Adicione pelo menos duas receitas ao cardápio para verificar conflitos.</Text>
+          )}
+          {!compatibilityLoading &&
+            compatibilityResults.map((result, i) => (
+              <View key={i} style={styles.compatRow}>
+                <Feather
+                  name={result.compatible ? 'check-circle' : 'alert-triangle'}
+                  size={16}
+                  color={result.compatible ? colors.success : colors.danger}
+                />
+                <View style={styles.compatInfo}>
+                  <Text style={styles.compatTitle}>
+                    {result.recipeATitle} + {result.recipeBTitle}
+                  </Text>
+                  <Text style={result.compatible ? styles.emptyHint : styles.warningText}>
+                    {result.compatible
+                      ? 'Sem conflitos relevantes de equipamento.'
+                      : result.suggestion}
+                  </Text>
+                </View>
+              </View>
+            ))}
 
           <Text style={[styles.sectionLabel, styles.sectionSpacing]}>INGREDIENTES (PARA {detail.occasion.guestCount} CONVIDADOS)</Text>
           {detail.scaledRecipes.length === 0 ? (
@@ -364,4 +435,7 @@ const styles = StyleSheet.create({
   pickerInfo: { flex: 1 },
   spinner: { marginVertical: spacing.l },
   cta: { marginTop: spacing.xl },
+  compatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s, marginBottom: spacing.m },
+  compatInfo: { flex: 1 },
+  compatTitle: { fontSize: 13, fontWeight: '600', color: colors.ink, marginBottom: 2 },
 });

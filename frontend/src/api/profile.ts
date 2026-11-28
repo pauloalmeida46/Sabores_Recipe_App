@@ -48,6 +48,12 @@ export interface Profile {
   /** US-051 — optional, only used as input to the local social-recommendation similarity heuristic (see utils/socialRecommendations.ts). */
   age?: number;
   region?: string;
+  /** US-024 — see profile.types.ts's Profile doc comment; all three are optional, independently. */
+  heightCm?: number;
+  currentWeightKg?: number;
+  goalWeightKg?: number;
+  /** Derived server-side on every GET from heightCm/currentWeightKg — never patched directly, `null` when either is missing. */
+  bmi?: number | null;
 }
 
 export interface ProfilePatchInput {
@@ -57,6 +63,9 @@ export interface ProfilePatchInput {
   equipment?: EquipmentItem[];
   age?: number;
   region?: string;
+  heightCm?: number;
+  currentWeightKg?: number;
+  goalWeightKg?: number;
 }
 
 export function getProfile(): Promise<Profile> {

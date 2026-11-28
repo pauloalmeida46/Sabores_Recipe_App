@@ -24,6 +24,7 @@ export const searchController = {
       season: str(q.season),
       equipment: csv(q.equipment),
       technique: str(q.technique),
+      category: str(q.category),
       highlightIngredient: str(q.highlightIngredient),
       excludeIngredient: str(q.excludeIngredient),
       sort: (str(q.sort) as SearchParams['sort']) ?? 'relevance',

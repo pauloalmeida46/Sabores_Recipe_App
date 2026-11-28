@@ -9,8 +9,8 @@
  * The AC for US-069 asks for a short video per technique ("vídeo curto").
  * This project has no video assets, no video-hosting/streaming setup and no
  * video-generation capability, so faking a URL here would silently break the
- * player (or worse, point at something that looks real but isn't). Exactly
- * like recognize.service.ts's STUB/MOCK for image recognition, this is a
+ * player (or worse, point at something that looks real but isn't). Same
+ * spirit as this codebase's other honestly-labeled gaps, this is a
  * clearly-labeled, deliberate gap: `videoUrl` is a REAL field, shaped exactly
  * like it would be if a real video existed (a plain URL string), and it is
  * always `null` in this seeded dataset. The frontend (TechniqueDetailScreen)

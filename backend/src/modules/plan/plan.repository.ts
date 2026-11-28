@@ -1,41 +1,14 @@
 import { store } from '../../db/store';
 import { MealSlot, PlanDay, PlanSlotRef, PlanWeek, Weekday, WEEKDAYS } from './plan.types';
 
-const PT_MONTHS = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
-];
-
-/**
- * Builds a brand-new, empty week (every meal slot `recipeId: null`) anchored
- * to the Monday of the week containing `referenceDate` (defaults to "now").
- * There's no ready-made "week label" for a new account the way the demo
- * user's seeded week has one, so this computes a real one from calendar
- * dates instead of hardcoding a placeholder string.
- */
-function buildDefaultWeek(referenceDate: Date = new Date()): { weekLabel: string; days: PlanDay[] } {
-  const dow = referenceDate.getDay(); // 0=Sun..6=Sat
-  const diffToMonday = dow === 0 ? -6 : 1 - dow;
-  const monday = new Date(referenceDate);
-  monday.setDate(referenceDate.getDate() + diffToMonday);
-
-  const days: PlanDay[] = WEEKDAYS.map((weekday, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return {
-      weekday,
-      dateLabel: String(d.getDate()),
-      almoco: { recipeId: null },
-      jantar: { recipeId: null },
-      lanche: { recipeId: null },
-    };
-  });
-
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  const weekLabel = `${monday.getDate()} — ${sunday.getDate()} de ${PT_MONTHS[sunday.getMonth()]}`;
-
-  return { weekLabel, days };
+/** Builds a brand-new, empty week (every meal slot `recipeId: null`) — see PlanWeek's doc comment. */
+function buildDefaultWeek(): PlanDay[] {
+  return WEEKDAYS.map((weekday) => ({
+    weekday,
+    almoco: { recipeId: null },
+    jantar: { recipeId: null },
+    lanche: { recipeId: null },
+  }));
 }
 
 export const planRepository = {
@@ -47,19 +20,27 @@ export const planRepository = {
    */
   ensure(ownerId: string): void {
     if (store.planWeeks.has(ownerId)) return;
-    const { weekLabel, days } = buildDefaultWeek();
     const map = new Map<Weekday, PlanDay>();
-    for (const day of days) map.set(day.weekday, day);
+    for (const day of buildDefaultWeek()) map.set(day.weekday, day);
     store.planWeeks.set(ownerId, map);
-    store.planWeekLabels.set(ownerId, weekLabel);
   },
 
-  getWeek(ownerId: string): { weekLabel: string; days: PlanDay[] } {
+  getWeek(ownerId: string): PlanWeek {
     this.ensure(ownerId);
-    return {
-      weekLabel: store.planWeekLabels.get(ownerId) ?? '',
-      days: Array.from(store.planWeeks.get(ownerId)!.values()),
-    };
+    return { days: Array.from(store.planWeeks.get(ownerId)!.values()) };
+  },
+
+  /** US-032-adjacent "Limpar planejamento da semana" — empties every slot for this account's current week. */
+  clearWeek(ownerId: string): PlanWeek {
+    this.ensure(ownerId);
+    const week = store.planWeeks.get(ownerId)!;
+    for (const day of week.values()) {
+      day.almoco = { recipeId: null };
+      day.jantar = { recipeId: null };
+      day.lanche = { recipeId: null };
+    }
+    store.logSyncChange(ownerId, 'plan', 'week');
+    return this.getWeek(ownerId);
   },
 
   getDay(ownerId: string, weekday: Weekday): PlanDay | undefined {
@@ -90,9 +71,8 @@ export const planRepository = {
 
   /**
    * Overwrites every slot of the week in one go (US-020 auto-generation) —
-   * replaces whatever was there before. `days` must be the full 7-day list
-   * (each day keeping its already-computed `dateLabel`); this just re-keys
-   * them into a fresh Map, same shape `ensure()` builds.
+   * replaces whatever was there before. `days` must be the full 7-day list;
+   * this just re-keys them into a fresh Map, same shape `ensure()` builds.
    */
   setWeek(ownerId: string, days: PlanDay[]): PlanWeek {
     this.ensure(ownerId);

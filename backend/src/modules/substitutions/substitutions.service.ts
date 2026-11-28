@@ -64,12 +64,20 @@ export const substitutionsService = {
       ? new Set(pantryRepository.list(userId).map((item) => normalizeText(item.name)))
       : null;
 
-    const withPantryFlag: SubstitutionWithPantry[] = substitutions.map((s) => ({
+    // US-043 — this account's own most recent substitution choice for THIS
+    // ingredient, in any recipe (undefined for an anonymous request).
+    const previouslyUsedName = userId
+      ? normalizeText(substitutionsRepository.findMostRecentForIngredient(userId, ingredientName)?.substitutionName ?? '')
+      : '';
+
+    const withFlags: SubstitutionWithPantry[] = substitutions.map((s) => ({
       ...s,
       inPantry: pantryNames ? pantryNames.has(normalizeText(s.name)) : false,
+      previouslyUsed: previouslyUsedName !== '' && normalizeText(s.name) === previouslyUsedName,
     }));
 
-    const sorted = withPantryFlag.sort((a, b) => {
+    const sorted = withFlags.sort((a, b) => {
+      if (a.previouslyUsed !== b.previouslyUsed) return a.previouslyUsed ? -1 : 1; // US-043 — reused choice wins outright
       if (a.inPantry !== b.inPantry) return a.inPantry ? -1 : 1; // AC1 — in-pantry first
       return CONFIDENCE_RANK[a.confidence] - CONFIDENCE_RANK[b.confidence]; // AC2 — flavor/texture proxy
     });

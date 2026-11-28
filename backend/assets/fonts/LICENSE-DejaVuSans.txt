@@ -1,0 +1,8 @@
+DejaVuSans.ttf — bundled for server-side video caption rendering (US-040, see
+../../src/modules/recipes/video.service.ts).
+
+DejaVu fonts are released under a permissive, explicitly redistribution- and
+embedding-friendly license (derived from the Bitstream Vera license), which
+allows using, copying, modifying and distributing the font, including as
+part of another product, without royalty. Full project page and license
+text: https://dejavu-fonts.github.io/License.html

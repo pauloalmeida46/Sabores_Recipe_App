@@ -103,6 +103,16 @@ function buildFilters(params: SearchParams, ownerId?: string): ActiveFilter[] {
     });
   }
 
+  if (params.category) {
+    const category = normalizeText(params.category);
+    // Recipes predating US-068 have no `category` at all — treated as 'comida' (see recipesRepository).
+    filters.push({
+      key: 'category',
+      label: 'categoria',
+      predicate: (r) => normalizeText(r.category ?? 'comida') === category,
+    });
+  }
+
   if (params.highlightIngredient) {
     const name = normalizeText(params.highlightIngredient);
     filters.push({

@@ -1,12 +1,15 @@
 /**
  * ============================================================================
  * Recipe import from a link or a text file (US-009, RF19-21) — REAL
- * extraction/heuristics, not a mock. Unlike recognize.service.ts (US-008's
- * clearly-labeled canned placeholder for on-device image recognition), both
- * paths here genuinely parse their input and return a RecipeDraftPayload-
- * shaped object for the client to review/edit before saving — nothing is
- * persisted server-side, exactly like the photo-recognition flow's output
- * contract.
+ * extraction/heuristics, not a mock. Both paths here genuinely parse their
+ * input and return a RecipeDraftPayload-shaped object for the client to
+ * review/edit before saving — nothing is persisted server-side.
+ *
+ * Also the backend half of US-008's photo-recognition flow: the client runs
+ * on-device OCR (ML Kit) on the photo and posts the extracted text to
+ * `/import/text` below, exactly like a pasted/loaded text file. There is no
+ * separate "recognize" endpoint — the text-import heuristic doesn't care
+ * where its input text came from.
  *
  * URL import: fetches the page server-side and looks for schema.org Recipe
  * data embedded as JSON-LD (`<script type="application/ld+json">`), which is
@@ -24,7 +27,7 @@
  *
  * Every non-obvious parsing/interpretation choice is documented inline next
  * to the helper that makes it, following this codebase's convention (see
- * suggestions.service.ts / duplicate.service.ts / recognize.service.ts).
+ * suggestions.service.ts / duplicate.service.ts).
  * ============================================================================
  */
 import { AppError } from '../../utils/AppError';

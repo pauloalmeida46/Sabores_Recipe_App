@@ -49,8 +49,12 @@ export const cookHistoryService = {
     return cookHistoryRepository.create({ ownerId, recipeId });
   },
 
-  /** PATCH /api/recipes/history/:entryId — optional note/photo attached after the fact (e.g. from RateRecipeScreen). */
-  patch(ownerId: string, entryId: string, patch: { note?: string; photoUrl?: string | null }): CookHistoryEntry {
+  /** PATCH /api/recipes/history/:entryId — optional note/photo/leftovers-flag attached after the fact (e.g. from RateRecipeScreen). */
+  patch(
+    ownerId: string,
+    entryId: string,
+    patch: { note?: string; photoUrl?: string | null; hadLeftovers?: boolean }
+  ): CookHistoryEntry {
     const existing = cookHistoryRepository.findById(entryId);
     if (!existing || existing.ownerId !== ownerId) {
       throw AppError.notFound(`Registro de histórico ${entryId} não encontrado.`);

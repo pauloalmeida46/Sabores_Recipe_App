@@ -31,6 +31,18 @@
  * nutrient is furthest off the goal, with an actual computed target scale
  * ratio (not a canned percentage), plus — when a substitution is on file for
  * one of that recipe's key ingredients — that substitution's name.
+ *
+ * US-024 (RF59) — weight-goal adjustment: when the account's profile has
+ * `heightCm`/`currentWeightKg`/`goalWeightKg` ALL set, the effective weekly
+ * goals fed into the deviation check above are nudged by
+ * `weightProgressFactor` BEFORE comparison — i.e. "progresso em relação à
+ * meta" changes what counts as over/under, which changes which recipe's
+ * portions get suggested for adjustment and how far. This is a deliberately
+ * simple, real heuristic (a flat ±10% nudge once outside a small weight
+ * tolerance), not a clinical calorie formula — same spirit as this file's
+ * own 15%-tolerance choice above. AC3 ("sem meta cadastrada, o ajuste não é
+ * aplicado") holds by construction: `weightProgressFactor` returns exactly 1
+ * whenever any of the three fields is missing, a no-op multiplication.
  */
 import { recipesRepository } from '../recipes/recipes.repository';
 import { favoritesRepository } from '../recipes/favorites.repository';
@@ -42,11 +54,26 @@ import { planService } from './plan.service';
 import { fillWeekGreedily } from './plan-generate.service';
 import { MealSlot, PlanGenerateDietResult, PlanWeek } from './plan.types';
 import { RecipeWithSafety } from '../recipes/recipes.types';
+import { Profile } from '../profile/profile.types';
 
 /** One distinct favorite per day of the simplest possible 7-day rotation — see header comment. */
 export const MIN_FAVORITES_FOR_DIET_PLAN = 7;
 /** Same 15%-off concept as plan-generate.service.ts's CALORIE_OVERAGE_TOLERANCE. */
 const DIET_GOAL_TOLERANCE = 0.15;
+/** Within this many kg of the goal counts as "at goal" — no adjustment nudge. */
+const WEIGHT_GOAL_TOLERANCE_KG = 1;
+/** Flat nudge applied to every weekly nutrient goal once outside the tolerance (see header comment). */
+const WEIGHT_PROGRESS_ADJUST_FACTOR = 0.1;
+
+/** US-024 — see header comment. Returns 1 (no-op) unless all three fields are set and progress is actually needed. */
+function weightProgressFactor(profile: Profile): number {
+  const { heightCm, currentWeightKg, goalWeightKg } = profile;
+  if (!heightCm || !currentWeightKg || !goalWeightKg) return 1;
+  const diffKg = currentWeightKg - goalWeightKg;
+  if (Math.abs(diffKg) <= WEIGHT_GOAL_TOLERANCE_KG) return 1;
+  // Above goal weight → aim lower; below goal weight → aim higher.
+  return diffKg > 0 ? 1 - WEIGHT_PROGRESS_ADJUST_FACTOR : 1 + WEIGHT_PROGRESS_ADJUST_FACTOR;
+}
 const BALANCE_NUTRIENTS = ['calories', 'protein', 'carbs', 'fat'] as const;
 type BalanceNutrient = (typeof BALANCE_NUTRIENTS)[number];
 
@@ -139,12 +166,15 @@ export const planGenerateDietService = {
     const { week, unfilledSlots } = fillWeekGreedily(ownerId, safeFavorites);
 
     const { totals } = planService.weekNutrition(ownerId);
-    const goals = profileService.get(ownerId).dailyGoals;
+    const profile = profileService.get(ownerId);
+    const goals = profile.dailyGoals;
+    // US-024 — 1 (no-op) unless the account has all 3 weight-goal fields set.
+    const weightFactor = weightProgressFactor(profile);
     const weeklyGoals: Record<BalanceNutrient, number> = {
-      calories: goals.calories * 7,
-      protein: goals.protein * 7,
-      carbs: goals.carbs * 7,
-      fat: goals.fat * 7,
+      calories: goals.calories * 7 * weightFactor,
+      protein: goals.protein * 7 * weightFactor,
+      carbs: goals.carbs * 7 * weightFactor,
+      fat: goals.fat * 7 * weightFactor,
     };
 
     // Which nutrient (if any) is furthest off its goal, by relative (%) deviation.

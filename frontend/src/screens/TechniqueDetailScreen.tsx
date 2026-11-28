@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import { Screen, HeaderBar, RecipeListItem } from '../components';
 import { Recipe } from '../data/types';
 import { colors, radii, spacing, typography } from '../theme';
@@ -67,14 +66,6 @@ export function TechniqueDetailScreen({ navigation, route }: RootScreenProps<'Te
             {/* AC1: explicação breve da técnica, exibida ANTES da lista de receitas. */}
             <Text style={styles.description}>{technique.description}</Text>
 
-            {/* US-069: videoUrl is always null in this mock build (see
-                api/techniques.ts's doc comment) — an explicit placeholder
-                instead of a broken/blank player. */}
-            <View style={styles.videoPlaceholder}>
-              <Feather name="video-off" size={20} color={colors.textTertiary} />
-              <Text style={styles.videoPlaceholderText}>Vídeo não disponível nesta versão</Text>
-            </View>
-
             <Text style={[styles.sectionLabel, styles.sectionSpacing]}>
               RECEITAS QUE USAM ESSA TÉCNICA · {technique.recipes.length}
             </Text>
@@ -127,22 +118,6 @@ const styles = StyleSheet.create({
     color: colors.ink,
     lineHeight: 21,
     marginTop: spacing.m,
-  },
-  videoPlaceholder: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.s,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radii.m,
-    paddingVertical: spacing.l,
-    paddingHorizontal: spacing.l,
-    marginTop: spacing.l,
-    justifyContent: 'center',
-  },
-  videoPlaceholderText: {
-    fontSize: 13,
-    color: colors.textTertiary,
   },
   sectionLabel: {
     fontSize: 12,

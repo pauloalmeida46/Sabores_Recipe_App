@@ -35,6 +35,10 @@ export const profileRepository = {
     // US-051 — simple optional fields, patched the same way as the rest.
     if (input.age !== undefined) profile.age = input.age;
     if (input.region !== undefined) profile.region = input.region;
+    // US-024 — same pattern; `bmi` is NOT patched here, it's derived on every read (see profile.service.ts).
+    if (input.heightCm !== undefined) profile.heightCm = input.heightCm;
+    if (input.currentWeightKg !== undefined) profile.currentWeightKg = input.currentWeightKg;
+    if (input.goalWeightKg !== undefined) profile.goalWeightKg = input.goalWeightKg;
     return profile;
   },
 

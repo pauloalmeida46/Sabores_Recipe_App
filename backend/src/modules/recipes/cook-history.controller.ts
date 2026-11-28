@@ -5,6 +5,8 @@ import { cookHistoryService } from './cook-history.service';
 export const cookHistoryPatchSchema = z.object({
   note: z.string().max(1000, 'A anotação pode ter no máximo 1000 caracteres.').optional(),
   photoUrl: z.string().nullable().optional(),
+  /** US-006 — "sobrou comida?" checkbox on RateRecipeScreen. */
+  hadLeftovers: z.boolean().optional(),
 });
 
 function str(v: unknown): string | undefined {

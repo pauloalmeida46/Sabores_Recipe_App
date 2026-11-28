@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from './client';
+import { API_BASE_URL } from './config';
 import type { AllergenDeclarations } from '../utils/allergens';
 
 /**
@@ -13,6 +14,10 @@ export type ScalingRule = 'linear' | 'fixed' | 'sqrt';
 export type SafetyStatus = 'certified' | 'unsafe' | 'unknown';
 /** US-027 — a recipe's role on the table; only 'principal' gets accompaniment suggestions. */
 export type RecipeCourse = 'principal' | 'acompanhamento' | 'entrada' | 'sobremesa';
+/** US-068 — distinguishes drink recipes (which use alcoholContent/sugarRatio) from food; defaults to 'comida' server-side when absent. */
+export type RecipeCategory = 'comida' | 'bebida';
+/** US-050 — computed server-side from objective recipe data, never set by the user. */
+export type SkillLevel = 'Iniciante' | 'Intermediário' | 'Avançado';
 
 export type PerceivedDifficulty = 'Mais fácil' | 'Como esperado' | 'Mais difícil';
 /** US-034 — optional answer to "as quantidades estavam corretas?"; left unanswered is valid (AC2). */
@@ -81,6 +86,12 @@ export interface RecipeCreatePayload {
   tags?: string[];
   dietTags?: string[];
   equipmentNeeded?: string[];
+  /** US-068 — defaults to 'comida' server-side when omitted. */
+  category?: RecipeCategory;
+  /** US-068 — % ABV; only meaningful when category is 'bebida'. */
+  alcoholContent?: number;
+  /** US-068 — grams of sugar per serving; only meaningful when category is 'bebida'. */
+  sugarRatio?: number;
   ingredientInfoComplete?: boolean;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];
@@ -264,6 +275,12 @@ export interface RecipeDetail {
   equipmentCapacityLiters?: number;
   equipmentNeeded: string[];
   season?: string;
+  /** US-068 — defaults to 'comida' server-side when not set. */
+  category?: RecipeCategory;
+  /** US-068 — % ABV; only present/meaningful when category is 'bebida'. */
+  alcoholContent?: number;
+  /** US-068 — grams of sugar per serving; only present/meaningful when category is 'bebida'. */
+  sugarRatio?: number;
   usageCount: number;
   lastUsedAt: string | null;
   calories: number;
@@ -292,6 +309,14 @@ export interface RecipeDetail {
     lastServings?: number;
     lastSubstitutions: Array<{ ingredientId: string; ingredientName: string; substitutionName: string }>;
   } | null;
+  /** US-050 — computed server-side from objective recipe data, never set by the user. */
+  skillLevel: SkillLevel;
+}
+
+/** US-050 — this account's progression suggestions (empty until it has completed enough 'Iniciante' recipes). */
+export async function getProgressionSuggestions(): Promise<RecipeDetail[]> {
+  const result = await apiGet<{ suggestions: RecipeDetail[] }>('/recipes/progression-suggestions');
+  return result.suggestions;
 }
 
 /** Every recipe the account can see (its own + the shared catalog), with safety computed for it. */
@@ -302,6 +327,16 @@ export async function listRecipes(): Promise<RecipeDetail[]> {
 
 export function getRecipe(id: string): Promise<RecipeDetail> {
   return apiGet<RecipeDetail>(`/recipes/${id}`);
+}
+
+/**
+ * US-040 — direct download URL for the recipe's generated .mp4 (see
+ * app/backend/.../video.service.ts for what this actually produces). Not
+ * routed through `apiGet` because it's a binary file, downloaded with
+ * `expo-file-system`'s `File.downloadFileAsync` instead of `fetch`+`json()`.
+ */
+export function getRecipeVideoUrl(id: string): string {
+  return `${API_BASE_URL}/recipes/${id}/video`;
 }
 
 /** Replaces an existing recipe (creator only). */
@@ -345,6 +380,8 @@ export interface SearchRecipesParams {
   sort?: 'relevance' | 'recent' | 'popular';
   /** Only recipes created by the logged-in account. */
   mine?: boolean;
+  /** US-068 — 'bebida' shows only drink recipes; omitted shows everything. */
+  category?: RecipeCategory;
 }
 
 export interface SearchRecipesResult {
@@ -368,6 +405,7 @@ export function searchRecipes(params: SearchRecipesParams): Promise<SearchRecipe
   if (params.excludeIngredient) qs.set('excludeIngredient', params.excludeIngredient);
   if (params.sort) qs.set('sort', params.sort);
   if (params.mine) qs.set('mine', 'true');
+  if (params.category) qs.set('category', params.category);
 
   const queryString = qs.toString();
   return apiGet<SearchRecipesResult>(`/recipes/search${queryString ? `?${queryString}` : ''}`);
@@ -520,6 +558,8 @@ export interface CookHistoryEntry {
   completedAt: string;
   note?: string;
   photoUrl?: string | null;
+  /** US-006 — "sobrou comida?" checkbox on RateRecipeScreen. */
+  hadLeftovers?: boolean;
 }
 
 export interface CookHistoryListItem extends CookHistoryEntry {
@@ -550,12 +590,29 @@ export async function getCookHistory(filters: CookHistoryFilters = {}): Promise<
   return result.entries;
 }
 
-/** Attaches an optional note/photo to an already-created history entry (e.g. from RateRecipeScreen). */
+/** Attaches an optional note/photo/leftovers-flag to an already-created history entry (e.g. from RateRecipeScreen). */
 export function patchCookHistoryEntry(
   entryId: string,
-  patch: { note?: string; photoUrl?: string | null }
+  patch: { note?: string; photoUrl?: string | null; hadLeftovers?: boolean }
 ): Promise<CookHistoryEntry> {
   return apiPatch<CookHistoryEntry>(`/recipes/history/${entryId}`, patch);
+}
+
+/** US-006 — recipes that reuse ingredients from recent preparations marked "sobrou comida". */
+export interface LeftoverSuggestion {
+  recipe: SuggestionRecipe;
+  reusesIngredients: string[];
+}
+
+export interface LeftoverSuggestionsResult {
+  empty: boolean;
+  message?: string;
+  sourceIngredients: string[];
+  suggestions: LeftoverSuggestion[];
+}
+
+export function getLeftoverSuggestions(): Promise<LeftoverSuggestionsResult> {
+  return apiGet<LeftoverSuggestionsResult>('/recipes/leftover-suggestions');
 }
 
 /**

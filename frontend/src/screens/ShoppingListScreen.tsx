@@ -174,7 +174,6 @@ export function ShoppingListScreen({ navigation }: RootScreenProps<'ShoppingList
               <Text style={styles.progressLabel}>
                 {checkedCount} de {totalItems} itens
               </Text>
-              <Text style={styles.weekLabel}>{list.weekLabel}</Text>
             </View>
             <ProgressBar progress={totalItems > 0 ? checkedCount / totalItems : 0} style={styles.progressBar} />
 
@@ -372,7 +371,6 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 14, color: colors.textSecondary, marginBottom: spacing.l },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.s },
   progressLabel: { fontSize: 14, color: colors.ink, fontWeight: '600' },
-  weekLabel: { fontSize: 13, color: colors.textSecondary },
   progressBar: { marginBottom: spacing.xl },
   categoryBlock: { marginBottom: spacing.l },
   categoryBlockSmall: { marginBottom: spacing.m },

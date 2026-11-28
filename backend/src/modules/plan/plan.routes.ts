@@ -10,6 +10,12 @@ const setMealSchema = z.object({
   recipeId: z.string().nullable(),
 });
 
+// Destructive action — same explicit-confirm pattern as backupService.restore,
+// so the API never trusts the UI's own confirmation Alert alone.
+const clearWeekSchema = z.object({
+  confirm: z.literal(true),
+});
+
 const slotRefSchema = z.object({
   weekday: z.string(),
   meal: z.string(),
@@ -61,6 +67,17 @@ function validateWeekdayAndMeal(req: Request, _res: Response, next: NextFunction
   next();
 }
 
+// US-026 — two recipe ids as query params (short, static values set once per
+// check, same reasoning as search.controller.ts's filters — unlike
+// `/:weekday/schedule`'s growing completedStepIds list, this never grows).
+function validateCompatibilityQuery(req: Request, _res: Response, next: NextFunction) {
+  const { recipeAId, recipeBId } = req.query;
+  if (typeof recipeAId !== 'string' || typeof recipeBId !== 'string' || !recipeAId || !recipeBId) {
+    return next(AppError.badRequest('Informe recipeAId e recipeBId como query params.'));
+  }
+  next();
+}
+
 /** Same weekday/meal enum check as `validateWeekdayAndMeal`, applied to both `from` and `to` in the swap body. */
 function validateSwapSlots(req: Request, _res: Response, next: NextFunction) {
   const { from, to } = req.body as { from: PlanSlotRef; to: PlanSlotRef };
@@ -78,6 +95,9 @@ function validateSwapSlots(req: Request, _res: Response, next: NextFunction) {
 planRouter.get('/week/nutrition/comparison', planController.weekNutritionComparison);
 planRouter.get('/week/nutrition', planController.weekNutrition);
 planRouter.get('/week', planController.getWeek);
+// "Limpar planejamento da semana" — empties every slot; requires an explicit
+// confirm, same belt-and-suspenders spirit as backupService.restore.
+planRouter.post('/week/clear', validateBody(clearWeekSchema), planController.clearWeek);
 planRouter.put('/week/:weekday/:meal', validateWeekdayAndMeal, validateBody(setMealSchema), planController.setMeal);
 // US-020 — auto-generate the whole week; no required body (an empty {} is fine).
 planRouter.post('/generate', planController.generate);
@@ -97,3 +117,5 @@ planRouter.post(
   validateBody(daysScheduleSchema),
   planController.daySchedule
 );
+// US-026 — equipment-conflict check between two recipes planned for the same meal.
+planRouter.get('/compatibility', validateCompatibilityQuery, planController.compatibility);

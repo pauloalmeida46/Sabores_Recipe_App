@@ -1,10 +1,8 @@
 import { Router } from 'express';
-import { imageUpload } from '../../middleware/upload';
 import { requireAuth, optionalAuth } from '../../middleware/auth.middleware';
 import { recipesController } from './recipes.controller';
 import { duplicateController } from './duplicate.controller';
 import { draftsRouter } from './drafts.routes';
-import { recognizeController } from './recognize.controller';
 import { importController } from './import.controller';
 import { searchController } from './search.controller';
 import { cookingController } from './cooking.controller';
@@ -21,6 +19,8 @@ import { notesController, noteTextSchema } from './notes.controller';
 import { communityRatingsController } from './community-ratings.controller';
 import { collaborativeTagsController, tagVoteSchema } from './collaborative-tags.controller';
 import { costEstimateController } from './cost-estimate.controller';
+import { videoController } from './video.controller';
+import { difficultyController } from './difficulty.controller';
 
 export const recipesRouter = Router();
 
@@ -39,12 +39,19 @@ recipesRouter.get('/community-ratings', optionalAuth, communityRatingsController
 // not explicitly called out in the task spec, but required for this to
 // still compile/behave correctly, so this one extra read route needs auth.
 recipesRouter.get('/suggestions', requireAuth, suggestionsController.list);
+// US-006 — registered above the generic GET /:id for the same reason /suggestions is.
+recipesRouter.get('/leftover-suggestions', requireAuth, suggestionsController.leftovers);
+// US-050 — this account's progression suggestions; registered above the generic GET /:id for the same reason /suggestions is.
+recipesRouter.get('/progression-suggestions', requireAuth, difficultyController.progressionSuggestions);
 recipesRouter.post('/check-duplicate', optionalAuth, duplicateController.check);
-recipesRouter.post('/recognize', imageUpload.single('image'), recognizeController.recognize);
-// US-009 — import a recipe from a link or a pasted/uploaded text file.
-// `optionalAuth` is enough (same reasoning as /recognize): importing doesn't
-// persist anything, it just returns a RecipeDraftPayload-shaped object for
-// the client to review/edit before saving.
+// US-009 — import a recipe from a link or a pasted/uploaded text file. Also
+// reused by US-008's photo-recognition flow: the client runs on-device OCR
+// (ML Kit, see NewRecipeChooseScreen.tsx) on the photo and sends the
+// extracted TEXT here, instead of this endpoint receiving the image itself —
+// the heuristic section-parser below doesn't care where its input text came
+// from. `optionalAuth` is enough: importing doesn't persist anything, it
+// just returns a RecipeDraftPayload-shaped object for the client to
+// review/edit before saving.
 recipesRouter.post('/import/url', optionalAuth, importController.fromUrl);
 recipesRouter.post('/import/text', optionalAuth, importController.fromText);
 recipesRouter.use('/drafts', draftsRouter);
@@ -130,6 +137,10 @@ recipesRouter.use(nutritionRouter); // adds GET /:id/nutrition
 // anonymous request too, it just can't apply any of the account's custom
 // ingredient prices then (see cost-estimate.service.ts).
 recipesRouter.get('/:id/cost-estimate', optionalAuth, costEstimateController.get);
+// US-040 — generates (or returns the cached) silent slideshow .mp4 for this
+// recipe; optionalAuth for the same reason /:id itself is (getById's own
+// visibility check handles a private, non-owned recipe).
+recipesRouter.get('/:id/video', optionalAuth, videoController.get);
 
 // --- Generic CRUD ---
 recipesRouter.get('/:id', optionalAuth, recipesController.getById);

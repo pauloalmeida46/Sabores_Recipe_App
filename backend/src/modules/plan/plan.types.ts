@@ -10,14 +10,20 @@ export interface PlanMeal {
 
 export interface PlanDay {
   weekday: Weekday;
-  dateLabel: string;
   almoco: PlanMeal;
   jantar: PlanMeal;
   lanche: PlanMeal;
 }
 
+/**
+ * A single, perpetual "current week" keyed only by weekday name — no dates,
+ * no month. Replaces an earlier calendar-week design whose label was
+ * computed once per account and cached forever, so it silently went stale
+ * (an account that first touched its plan months ago stayed stuck showing
+ * that old month indefinitely). Weekday-only sidesteps staleness entirely:
+ * there's nothing date-based left to go stale.
+ */
 export interface PlanWeek {
-  weekLabel: string;
   days: PlanDay[];
 }
 
@@ -66,4 +72,21 @@ export interface PlanScheduleResult {
   weekday: Weekday;
   totalEstimatedSec: number;
   items: PlanScheduleItem[];
+}
+
+/** One overlapping equipment-usage window between two recipes (US-026) — see compatibility.service.ts. */
+export interface CompatibilityConflict {
+  stationLabel: string;
+  windowStartSec: number;
+  windowEndSec: number;
+}
+
+/** Response shape of GET /api/plan/compatibility (US-026). */
+export interface CompatibilityResult {
+  compatible: boolean;
+  recipeATitle: string;
+  recipeBTitle: string;
+  conflicts: CompatibilityConflict[];
+  /** Present only when `compatible` is false. */
+  suggestion?: string;
 }

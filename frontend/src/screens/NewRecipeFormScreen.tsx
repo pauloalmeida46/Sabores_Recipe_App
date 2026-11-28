@@ -12,6 +12,7 @@ import {
   finalizeDraft,
   getRecipe,
   mergeRecipe,
+  RecipeCategory,
   RecipeCreatePayload,
   RecipeDetailIngredient,
   RecipeDetailStep,
@@ -50,6 +51,8 @@ interface StepRow {
   timerOn: boolean;
   timerMin: string;
   timerSec: string;
+  /** "Cozinha suja" (US-032) grouping key, e.g. "Fogão"/"Forno" — free text, see GuidedCookingScreen's reorderForMessyKitchen. */
+  stationLabel: string;
   original?: RecipeDetailStep;
 }
 
@@ -57,7 +60,7 @@ let idCounter = 0;
 const nextId = () => `draft-${idCounter++}`;
 
 const newIngredientRow = (): IngredientRow => ({ id: nextId(), text: '' });
-const newStepRow = (): StepRow => ({ id: nextId(), text: '', timerOn: false, timerMin: '', timerSec: '' });
+const newStepRow = (): StepRow => ({ id: nextId(), text: '', timerOn: false, timerMin: '', timerSec: '', stationLabel: '' });
 
 function formatIngredientLine(ingredient: RecipeDetailIngredient): string {
   const quantity = String(ingredient.quantity).replace('.', ',');
@@ -81,6 +84,11 @@ function stepTimerSeconds(row: StepRow): number {
 }
 
 const DIFFICULTY_OPTIONS: Difficulty[] = ['Fácil', 'Intermediário', 'Avançado'];
+/** US-068 — "comida" (default) hides the drink-only fields below; "bebida" shows them. */
+const CATEGORY_OPTIONS: { value: RecipeCategory; label: string }[] = [
+  { value: 'comida', label: 'Comida' },
+  { value: 'bebida', label: 'Bebida' },
+];
 
 const ANSWER_OPTIONS: { value: AllergenAnswer; label: string }[] = [
   { value: 'yes', label: 'Sim' },
@@ -129,6 +137,9 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
   const [title, setTitle] = useState(importedDraft?.title ?? '');
   const [cuisine, setCuisine] = useState(importedDraft?.cuisine ?? '');
   const [difficulty, setDifficulty] = useState<Difficulty>(importedDraft?.difficulty ?? 'Fácil');
+  const [category, setCategory] = useState<RecipeCategory>('comida');
+  const [alcoholContentText, setAlcoholContentText] = useState('');
+  const [sugarRatioText, setSugarRatioText] = useState('');
   const [servingsText, setServingsText] = useState(
     importedDraft?.servings ? String(importedDraft.servings) : '1'
   );
@@ -143,7 +154,7 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
   );
   const [steps, setSteps] = useState<StepRow[]>(
     importedDraft?.steps?.length
-      ? importedDraft.steps.map((step) => ({ id: nextId(), text: step.text, timerOn: false, timerMin: '', timerSec: '' }))
+      ? importedDraft.steps.map((step) => ({ id: nextId(), text: step.text, timerOn: false, timerMin: '', timerSec: '', stationLabel: '' }))
       : [newStepRow()]
   );
 
@@ -187,6 +198,8 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
     const digits = value.replace(/\D/g, '').slice(0, field === 'timerMin' ? 3 : 2);
     setSteps((prev) => prev.map((s) => (s.id === id ? { ...s, [field]: digits } : s)));
   };
+  const updateStepStation = (id: string, stationLabel: string) =>
+    setSteps((prev) => prev.map((s) => (s.id === id ? { ...s, stationLabel } : s)));
 
   /** Builds the recipe-schema-shaped payload from the current form state. */
   function buildPayload(): RecipeCreatePayload {
@@ -217,7 +230,7 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
         ingredientRefs: row.original
           ? row.original.ingredientRefs.filter((ref) => ingredientIds.includes(ref))
           : ingredientIds,
-        stationLabel: row.original?.stationLabel,
+        stationLabel: row.stationLabel.trim() || undefined,
         timerSec: row.timerOn ? stepTimerSeconds(row) : undefined,
       }));
 
@@ -236,6 +249,10 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
       cuisine: cuisine.trim(),
       imageUrl,
       difficulty,
+      category,
+      // Só fazem sentido pra "bebida", mas não custa nada enviar vazio/undefined pra "comida".
+      alcoholContent: category === 'bebida' && alcoholContentText ? Number(alcoholContentText.replace(',', '.')) : undefined,
+      sugarRatio: category === 'bebida' && sugarRatioText ? Number(sugarRatioText.replace(',', '.')) : undefined,
       servings,
       prepTimeMin,
       cookTimeMin,
@@ -302,6 +319,9 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
         setTitle(recipe.title);
         setCuisine(recipe.cuisine);
         setDifficulty(recipe.difficulty);
+        setCategory(recipe.category ?? 'comida');
+        setAlcoholContentText(recipe.alcoholContent != null ? String(recipe.alcoholContent) : '');
+        setSugarRatioText(recipe.sugarRatio != null ? String(recipe.sugarRatio) : '');
         setServingsText(String(recipe.servings));
         setTotalTimeText(String(recipe.totalTimeMin));
         setImageUrl(recipe.imageUrl ?? null);
@@ -329,6 +349,7 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
                   timerOn: !!step.timerSec,
                   timerMin: step.timerSec ? String(Math.floor(step.timerSec / 60)) : '',
                   timerSec: step.timerSec && step.timerSec % 60 ? String(step.timerSec % 60) : '',
+                  stationLabel: step.stationLabel ?? '',
                   original: step,
                 }))
             : [newStepRow()]
@@ -663,6 +684,40 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
           ))}
         </View>
 
+        <Text style={[styles.fieldLabel, styles.fieldSpacing]}>CATEGORIA</Text>
+        <View style={styles.chipsRow}>
+          {CATEGORY_OPTIONS.map((option) => (
+            <Chip
+              key={option.value}
+              label={option.label}
+              selected={category === option.value}
+              onPress={() => setCategory(option.value)}
+            />
+          ))}
+        </View>
+        {category === 'bebida' && (
+          <View style={[styles.row, styles.fieldSpacing]}>
+            <View style={[styles.flex1, styles.rowGap]}>
+              <FormField
+                label="Teor alcoólico (% ABV)"
+                value={alcoholContentText}
+                onChangeText={setAlcoholContentText}
+                keyboardType="numeric"
+                placeholder="ex.: 12"
+              />
+            </View>
+            <View style={styles.flex1}>
+              <FormField
+                label="Açúcar (g por porção)"
+                value={sugarRatioText}
+                onChangeText={setSugarRatioText}
+                keyboardType="numeric"
+                placeholder="ex.: 8"
+              />
+            </View>
+          </View>
+        )}
+
         <Text style={[styles.fieldLabel, styles.fieldSpacing]}>INGREDIENTES</Text>
         {!!errors.ingredients && <Text style={styles.sectionError}>{errors.ingredients}</Text>}
         {ingredients.map((ingredient) => (
@@ -795,6 +850,21 @@ export function NewRecipeFormScreen({ navigation, route }: RootScreenProps<'NewR
             )}
             {step.timerOn && (
               <Text style={styles.timerHint}>O timer começa sozinho neste passo no modo de preparo.</Text>
+            )}
+            <View style={styles.stationRow}>
+              <Text style={styles.stationRowLabel}>Estação (opcional)</Text>
+              <TextInput
+                value={step.stationLabel}
+                onChangeText={(value) => updateStepStation(step.id, value)}
+                placeholder="ex.: Fogão, Forno, Batedeira"
+                placeholderTextColor={colors.textTertiary}
+                style={styles.stationInput}
+              />
+            </View>
+            {!!step.stationLabel && (
+              <Text style={styles.timerHint}>
+                Usada pelo modo "Cozinha suja" no preparo guiado para agrupar passos da mesma estação.
+              </Text>
             )}
           </View>
         ))}
@@ -1015,6 +1085,25 @@ const styles = StyleSheet.create({
   },
   timerUnit: { fontSize: 13, color: colors.textSecondary, marginLeft: spacing.xs, marginRight: spacing.m },
   timerHint: { fontSize: 12, color: colors.textTertiary, marginTop: spacing.s },
+  stationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: spacing.m,
+    paddingTop: spacing.m,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  stationRowLabel: { fontSize: 13, color: colors.textSecondary, marginRight: spacing.m },
+  stationInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.s,
+    paddingHorizontal: spacing.s,
+    paddingVertical: spacing.s,
+    fontSize: 14,
+    color: colors.ink,
+  },
   stepInput: { fontSize: 15, color: colors.ink, lineHeight: 21 },
   footer: {
     flexDirection: 'row',

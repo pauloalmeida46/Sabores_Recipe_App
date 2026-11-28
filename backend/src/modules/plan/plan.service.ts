@@ -11,6 +11,10 @@ export const planService = {
     return planRepository.getWeek(ownerId);
   },
 
+  clearWeek(ownerId: string): PlanWeek {
+    return planRepository.clearWeek(ownerId);
+  },
+
   setMeal(ownerId: string, weekday: Weekday, meal: MealSlot, recipeId: string | null) {
     if (recipeId !== null && !recipesRepository.findById(recipeId)) {
       throw AppError.badRequest(`Receita ${recipeId} não encontrada.`);

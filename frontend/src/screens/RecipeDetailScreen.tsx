@@ -712,6 +712,8 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
           <View style={styles.metaRow}>
             <Text style={styles.meta}>{recipe.durationMin} min</Text>
             <Text style={styles.meta}>{recipe.difficulty}</Text>
+            {/* US-050 — computed skill level, distinct from the creator-set `difficulty` above. */}
+            <Badge label={recipe.skillLevel} tone="muted" />
             <View style={styles.stepper}>
               <Pressable
                 onPress={() => setServings((s) => Math.max(1, s - 1))}
@@ -1195,6 +1197,8 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
                 <View style={styles.subCardText}>
                   <View style={styles.subNameRow}>
                     <Text style={styles.subName}>{sub.name}</Text>
+                    {/* US-043 — this account's own most recent choice for this ingredient, in any recipe. */}
+                    {sub.previouslyUsed && <Badge label="Já usei antes" tone="muted" />}
                     {sub.inPantry && <Badge label="Você já tem" tone="muted" />}
                   </View>
                   <Text style={styles.subDescription}>{sub.description}</Text>

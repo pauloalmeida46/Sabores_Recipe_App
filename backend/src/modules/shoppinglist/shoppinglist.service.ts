@@ -203,7 +203,6 @@ export const shoppinglistService = {
   },
 
   getShoppingList(ownerId: string): ShoppingListResult {
-    const { weekLabel } = planRepository.getWeek(ownerId);
     const derived = this.computeDerivedLines(ownerId);
     const manual = shoppinglistRepository.listManualItems(ownerId);
 
@@ -241,7 +240,7 @@ export const shoppinglistService = {
       })
       .map(([category, items]) => ({ category, items }));
 
-    return { weekLabel, categories };
+    return { categories };
   },
 
   addManualItem(ownerId: string, input: ManualShoppingItemCreateInput) {

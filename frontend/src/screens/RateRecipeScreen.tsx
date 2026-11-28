@@ -50,6 +50,8 @@ export function RateRecipeScreen({ navigation, route }: RootScreenProps<'RateRec
   // aren't merged with the rating's own `comment` field).
   const [historyNote, setHistoryNote] = useState('');
   const [historyPhotoUrl, setHistoryPhotoUrl] = useState<string | null>(null);
+  // US-006 — "sobrou comida?" checkbox, feeds leftover-reuse suggestions.
+  const [hadLeftovers, setHadLeftovers] = useState(false);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const isUpdate = !!myRating;
@@ -112,11 +114,12 @@ export function RateRecipeScreen({ navigation, route }: RootScreenProps<'RateRec
       // the CookHistoryEntry created when the cooking session finished. A
       // failure here shouldn't block the rating (already saved above) or
       // keep the user stuck on this screen.
-      if (historyEntryId && (historyNote.trim() || historyPhotoUrl)) {
+      if (historyEntryId && (historyNote.trim() || historyPhotoUrl || hadLeftovers)) {
         try {
           await patchCookHistoryEntry(historyEntryId, {
             note: historyNote.trim() || undefined,
             photoUrl: historyPhotoUrl,
+            hadLeftovers: hadLeftovers || undefined,
           });
         } catch {
           // Rating already saved — not worth blocking/alerting over this extra step.
@@ -306,6 +309,16 @@ export function RateRecipeScreen({ navigation, route }: RootScreenProps<'RateRec
                 <Text style={styles.removePhotoText}>Remover foto</Text>
               </Pressable>
             )}
+
+            {/* US-006 — feeds leftover-reuse suggestions on CookHistoryScreen. */}
+            <Pressable style={styles.leftoversRow} onPress={() => setHadLeftovers((prev) => !prev)}>
+              <Ionicons
+                name={hadLeftovers ? 'checkbox' : 'square-outline'}
+                size={20}
+                color={hadLeftovers ? colors.success : colors.textTertiary}
+              />
+              <Text style={styles.leftoversLabel}>Sobrou comida?</Text>
+            </Pressable>
           </>
         )}
 
@@ -388,4 +401,6 @@ const styles = StyleSheet.create({
   photoPickerText: { fontSize: 13, color: colors.ink },
   photoPreview: { width: '100%', height: 160 },
   removePhotoText: { fontSize: 12, color: colors.danger, marginTop: spacing.s },
+  leftoversRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s, marginTop: spacing.m },
+  leftoversLabel: { fontSize: 14, color: colors.ink },
 });

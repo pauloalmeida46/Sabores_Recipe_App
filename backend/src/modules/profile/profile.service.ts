@@ -1,13 +1,20 @@
 import { AppError } from '../../utils/AppError';
 import { profileRepository } from './profile.repository';
-import { Profile, ProfilePatchInput, Restriction, RestrictionKind } from './profile.types';
+import { Profile, ProfilePatchInput, ProfileWithBmi, Restriction, RestrictionKind } from './profile.types';
 import { AllergenKey } from '../allergens/allergens';
 
+/** BMI = kg / m². `null` when height or weight is missing — never a divide-by-zero guess. */
+export function computeBmi(heightCm?: number, currentWeightKg?: number): number | null {
+  if (!heightCm || !currentWeightKg) return null;
+  const heightM = heightCm / 100;
+  return Math.round((currentWeightKg / (heightM * heightM)) * 10) / 10;
+}
+
 export const profileService = {
-  get(ownerId: string): Profile {
+  get(ownerId: string): ProfileWithBmi {
     const profile = profileRepository.find(ownerId);
     if (!profile) throw AppError.notFound(`Perfil do usuário ${ownerId} não encontrado.`);
-    return profile;
+    return { ...profile, bmi: computeBmi(profile.heightCm, profile.currentWeightKg) };
   },
 
   patch(ownerId: string, input: ProfilePatchInput): Profile {

@@ -4,7 +4,14 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { Screen, HeaderBar, Placeholder, Chip, FormField } from '../components';
 import { colors, radii, spacing } from '../theme';
 import { RootScreenProps } from '../navigation/types';
-import { getCookHistory, CookHistoryListItem } from '../api/recipes';
+import {
+  getCookHistory,
+  getLeftoverSuggestions,
+  getProgressionSuggestions,
+  CookHistoryListItem,
+  LeftoverSuggestionsResult,
+  RecipeDetail,
+} from '../api/recipes';
 import { resolveImageUrl } from '../api/config';
 
 const RATING_OPTIONS = [1, 2, 3, 4, 5];
@@ -22,6 +29,34 @@ export function CookHistoryScreen({ navigation }: RootScreenProps<'CookHistory'>
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [minRating, setMinRating] = useState<number | null>(null);
+
+  // US-006 — leftover-reuse suggestions, loaded independently of the history
+  // filters above (it's not affected by date/rating filtering).
+  const [leftovers, setLeftovers] = useState<LeftoverSuggestionsResult | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      getLeftoverSuggestions()
+        .then(setLeftovers)
+        .catch(() => setLeftovers(null));
+    });
+    return unsubscribe;
+  }, [navigation]);
+
+  // US-050 — progression suggestions, loaded independently of the history
+  // filters above (same pattern as the leftovers section). Empty until the
+  // account has completed enough 'Iniciante' recipes (see difficulty.service.ts) —
+  // in that case the section just doesn't render, no explicit empty state asked for.
+  const [progression, setProgression] = useState<RecipeDetail[]>([]);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      getProgressionSuggestions()
+        .then(setProgression)
+        .catch(() => setProgression([]));
+    });
+    return unsubscribe;
+  }, [navigation]);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -61,6 +96,64 @@ export function CookHistoryScreen({ navigation }: RootScreenProps<'CookHistory'>
       <HeaderBar title="Histórico de receitas" onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* US-006 — "aproveitamento de sobras": suggestions from recent preparations marked "sobrou comida". */}
+        <Text style={styles.filterLabel}>APROVEITAMENTO DE SOBRAS</Text>
+        {!leftovers && <View style={styles.infoBox} />}
+        {!!leftovers?.empty && (
+          <View style={[styles.infoBox, styles.leftoversSection]}>
+            <Text style={styles.infoText}>{leftovers.message}</Text>
+          </View>
+        )}
+        {!!leftovers && !leftovers.empty && (
+          <View style={styles.leftoversSection}>
+            {leftovers.suggestions.slice(0, 3).map((item) => (
+              <Pressable
+                key={item.recipe.id}
+                style={styles.row}
+                onPress={() => navigation.navigate('RecipeDetail', { recipeId: item.recipe.id })}
+              >
+                <Placeholder glyph={item.recipe.glyph} imageUrl={item.recipe.imageUrl} rounded style={styles.thumb} />
+                <View style={styles.rowContent}>
+                  <Text style={styles.title} numberOfLines={2}>
+                    {item.recipe.title}
+                  </Text>
+                  <Text style={styles.meta} numberOfLines={1}>
+                    Reaproveita: {item.reusesIngredients.join(', ')}
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+
+        {/* US-050 — "caminho de progressão": suggests 'Intermediário' recipes once enough 'Iniciante' ones are done. */}
+        {progression.length > 0 && (
+          <>
+            <Text style={styles.filterLabel}>SUGESTÃO DE PROGRESSÃO</Text>
+            <View style={styles.leftoversSection}>
+              {progression.map((recipe) => (
+                <Pressable
+                  key={recipe.id}
+                  style={styles.row}
+                  onPress={() => navigation.navigate('RecipeDetail', { recipeId: recipe.id })}
+                >
+                  <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.thumb} />
+                  <View style={styles.rowContent}>
+                    <Text style={styles.title} numberOfLines={2}>
+                      {recipe.title}
+                    </Text>
+                    <Text style={styles.meta} numberOfLines={1}>
+                      {recipe.skillLevel}
+                    </Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
+
         <View style={styles.dateRow}>
           <View style={styles.dateField}>
             <FormField
@@ -157,6 +250,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.s,
   },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s, marginBottom: spacing.l },
+  leftoversSection: { marginBottom: spacing.l },
   spinner: { marginVertical: spacing.xxl },
   infoBox: {
     borderWidth: 1,

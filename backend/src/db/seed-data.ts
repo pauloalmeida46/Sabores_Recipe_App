@@ -1148,16 +1148,14 @@ export const seedProfile: Profile = {
 // Plan week
 // ---------------------------------------------------------------------------
 
-export const seedPlanWeekLabel = '9 — 15 de setembro';
-
 export const seedPlanDays: PlanDay[] = [
-  { weekday: 'SEG', dateLabel: '9', almoco: { recipeId: 'sopa-abobora-assada' }, jantar: { recipeId: null }, lanche: { recipeId: null } },
-  { weekday: 'TER', dateLabel: '10', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
-  { weekday: 'QUA', dateLabel: '11', almoco: { recipeId: null }, jantar: { recipeId: 'risoto-cogumelos' }, lanche: { recipeId: null } },
-  { weekday: 'QUI', dateLabel: '12', almoco: { recipeId: null }, jantar: { recipeId: 'sopa-abobora-assada' }, lanche: { recipeId: null } },
-  { weekday: 'SEX', dateLabel: '13', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
-  { weekday: 'SÁB', dateLabel: '14', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
-  { weekday: 'DOM', dateLabel: '15', almoco: { recipeId: 'risoto-cogumelos' }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+  { weekday: 'SEG', almoco: { recipeId: 'sopa-abobora-assada' }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+  { weekday: 'TER', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+  { weekday: 'QUA', almoco: { recipeId: null }, jantar: { recipeId: 'risoto-cogumelos' }, lanche: { recipeId: null } },
+  { weekday: 'QUI', almoco: { recipeId: null }, jantar: { recipeId: 'sopa-abobora-assada' }, lanche: { recipeId: null } },
+  { weekday: 'SEX', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+  { weekday: 'SÁB', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+  { weekday: 'DOM', almoco: { recipeId: 'risoto-cogumelos' }, jantar: { recipeId: null }, lanche: { recipeId: null } },
 ];
 
 // ---------------------------------------------------------------------------

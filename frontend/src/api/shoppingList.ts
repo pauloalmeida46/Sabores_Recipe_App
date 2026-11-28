@@ -20,7 +20,6 @@ export interface ShoppingListCategoryGroup {
 }
 
 export interface ShoppingListResult {
-  weekLabel: string;
   categories: ShoppingListCategoryGroup[];
 }
 

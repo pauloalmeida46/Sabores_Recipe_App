@@ -6,8 +6,8 @@ import { Screen, Placeholder, Button } from '../components';
 import { colors, radii, spacing, typography } from '../theme';
 import { TabScreenProps } from '../navigation/types';
 import {
+  clearPlanWeek,
   generatePlan,
-  generatePlanDiet,
   getPlanWeek,
   MealSlot,
   PlanSlot,
@@ -17,6 +17,7 @@ import {
   Weekday,
 } from '../api/plan';
 import { getNutrition, listRecipes, NutritionTotals, RecipeDetail } from '../api/recipes';
+import { listOccasions, OccasionPlan } from '../api/occasions';
 import { useSession } from '../state/SessionContext';
 import { useSyncPolling } from '../utils/sync';
 
@@ -65,8 +66,9 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
   const [summaryLoading, setSummaryLoading] = useState(false);
 
   const [generating, setGenerating] = useState(false);
-  // US-023 — "Gerar plano por metas (só favoritos)".
-  const [generatingDiet, setGeneratingDiet] = useState(false);
+  const [clearingWeek, setClearingWeek] = useState(false);
+
+  const [occasions, setOccasions] = useState<OccasionPlan[]>([]);
 
   // US-021 "mover" flow — a tap-based stand-in for drag-and-swap (no
   // drag-and-drop library is installed in this project; see the Button
@@ -87,6 +89,11 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
         setError(err instanceof Error ? err.message : 'Não foi possível carregar o planejamento.');
       })
       .finally(() => setLoading(false));
+    // Independent of the plan/recipes load above — a failure here shouldn't
+    // block the main screen, it only affects the occasions list section.
+    listOccasions()
+      .then(setOccasions)
+      .catch(() => setOccasions([]));
   }, []);
 
   // Reload whenever the tab gains focus (fires on first mount too) — e.g.
@@ -196,38 +203,23 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
     );
   }
 
-  // US-023 — builds a week using exclusively the account's favorites, gated
-  // on a minimum favorites count server-side (see
-  // plan-generate-diet.service.ts). `generated: false` is a normal,
-  // expected outcome (not an error) when there aren't enough favorites yet —
-  // surfaced via the same info-alert pattern as the regular generator,
-  // rather than treated as a failure.
-  function handleGenerateDiet() {
+  function handleClearWeek() {
     Alert.alert(
-      'Gerar plano por metas',
-      'Isso monta a semana usando exclusivamente suas receitas favoritas, buscando bater suas metas de calorias e macronutrientes, substituindo o que já estava planejado. Deseja continuar?',
+      'Limpar planejamento da semana',
+      'Isso esvazia todas as refeições planejadas para a semana — a ação não pode ser desfeita. Deseja continuar?',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
-          text: 'Gerar',
+          text: 'Limpar',
+          style: 'destructive',
           onPress: async () => {
-            setGeneratingDiet(true);
+            setClearingWeek(true);
             try {
-              const result = await generatePlanDiet();
-              if (!result.generated) {
-                Alert.alert('Favoritos insuficientes', result.message ?? 'Não foi possível gerar o plano por metas.');
-                return;
-              }
-              if (result.week) setWeek(result.week);
-              const suggestionText = result.suggestions?.length ? `\n\nSugestões:\n${result.suggestions.join('\n')}` : '';
-              Alert.alert(
-                'Plano por metas gerado',
-                (result.message ?? 'Semana gerada a partir dos seus favoritos.') + suggestionText
-              );
+              setWeek(await clearPlanWeek());
             } catch (err) {
-              Alert.alert('Erro ao gerar plano por metas', err instanceof Error ? err.message : 'Tente novamente.');
+              Alert.alert('Erro ao limpar', err instanceof Error ? err.message : 'Tente novamente.');
             } finally {
-              setGeneratingDiet(false);
+              setClearingWeek(false);
             }
           },
         },
@@ -315,7 +307,6 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
     <Screen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[typography.screenTitle, styles.title]}>Planejamento</Text>
-        <Text style={styles.weekLabel}>{week.weekLabel}</Text>
 
         <Button
           label="Gerar semana automaticamente"
@@ -326,10 +317,10 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
         />
 
         <Button
-          label="Gerar plano por metas (só favoritos)"
+          label="Limpar planejamento da semana"
           variant="secondary"
-          loading={generatingDiet}
-          onPress={handleGenerateDiet}
+          loading={clearingWeek}
+          onPress={handleClearWeek}
           style={styles.generateButton}
         />
 
@@ -341,6 +332,29 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
           <Text style={styles.occasionRowText}>Planejar ocasião especial</Text>
           <Feather name="chevron-right" size={16} color={colors.textTertiary} />
         </Pressable>
+
+        <Text style={[styles.mealLabel, styles.sectionSpacing]}>OCASIÕES ESPECIAIS PLANEJADAS</Text>
+        {occasions.length === 0 ? (
+          <Text style={styles.occasionsEmpty}>Nenhuma ocasião especial planejada ainda.</Text>
+        ) : (
+          occasions.map((occasion) => (
+            <Pressable
+              key={occasion.id}
+              style={styles.occasionListRow}
+              onPress={() => navigation.navigate('OccasionPlan', { occasionId: occasion.id })}
+            >
+              <View style={styles.mealInfo}>
+                <Text style={styles.mealTitle} numberOfLines={1}>
+                  {occasion.title}
+                </Text>
+                <Text style={styles.mealMeta}>
+                  {occasion.eventDate} · {occasion.guestCount} convidado{occasion.guestCount === 1 ? '' : 's'}
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={colors.textTertiary} />
+            </Pressable>
+          ))
+        )}
 
         {moveSource && (
           <View style={styles.moveBanner}>
@@ -361,11 +375,13 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
             // US-021 — a day with every slot empty gets its own clear marker,
             // not just three individually-dashed "+ Adicionar receita" cards.
             const dayEmpty = !d.almoco.recipeId && !d.jantar.recipeId && !d.lanche.recipeId;
+            const name = WEEKDAY_NAMES[d.weekday];
             return (
               <Pressable key={d.weekday} onPress={() => setDayIndex(index)} style={styles.dayColumn}>
-                <Text style={[styles.weekday, selected && styles.weekdaySelected]}>{d.weekday}</Text>
-                <View style={[styles.dateCircle, selected && styles.dateCircleSelected]}>
-                  <Text style={[styles.dateNumber, selected && styles.dateNumberSelected]}>{d.dateLabel}</Text>
+                <View style={[styles.dayPill, selected && styles.dayPillSelected]}>
+                  <Text style={[styles.dayPillText, selected && styles.dayPillTextSelected]} numberOfLines={1}>
+                    {name.charAt(0).toUpperCase() + name.slice(1)}
+                  </Text>
                 </View>
                 <Text style={styles.dayEmptyNote}>{dayEmpty ? 'vazio' : ' '}</Text>
               </Pressable>
@@ -535,8 +551,7 @@ const styles = StyleSheet.create({
   centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.l },
   errorText: { fontSize: 15, color: colors.textSecondary, textAlign: 'center' },
   retry: { marginTop: spacing.l, paddingHorizontal: spacing.xl },
-  title: { marginTop: spacing.s },
-  weekLabel: { fontSize: 14, color: colors.textSecondary, marginTop: spacing.xs, marginBottom: spacing.l },
+  title: { marginTop: spacing.s, marginBottom: spacing.l },
   generateButton: { marginBottom: spacing.l },
   occasionRow: {
     flexDirection: 'row',
@@ -550,6 +565,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.l,
   },
   occasionRowText: { flex: 1, fontSize: 14, fontWeight: '500', color: colors.ink },
+  sectionSpacing: { marginTop: spacing.s },
+  occasionsEmpty: { fontSize: 13, color: colors.textTertiary, marginBottom: spacing.xl },
+  occasionListRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.m,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.divider,
+    marginBottom: spacing.s,
+  },
   scheduleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -570,25 +595,23 @@ const styles = StyleSheet.create({
   moveBannerCancel: { fontSize: 12, fontWeight: '700', color: colors.ink },
   daysRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: spacing.xs,
     marginBottom: spacing.xl,
     paddingBottom: spacing.l,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.divider,
   },
-  dayColumn: { alignItems: 'center', gap: spacing.s },
-  weekday: { fontSize: 11, color: colors.textTertiary, fontWeight: '600' },
-  weekdaySelected: { color: colors.ink },
-  dateCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  dayColumn: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  dayPill: {
+    width: '100%',
+    paddingVertical: spacing.s,
+    borderRadius: radii.s,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateCircleSelected: { backgroundColor: colors.black },
-  dateNumber: { fontSize: 15, color: colors.ink, fontWeight: '600' },
-  dateNumberSelected: { color: colors.white },
+  dayPillSelected: { backgroundColor: colors.black },
+  dayPillText: { fontSize: 11, color: colors.textTertiary, fontWeight: '600' },
+  dayPillTextSelected: { color: colors.white },
   dayEmptyNote: { fontSize: 9, color: colors.textTertiary, marginTop: 2 },
   mealBlock: { marginBottom: spacing.xl },
   mealLabel: {
