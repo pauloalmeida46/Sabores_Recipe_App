@@ -61,6 +61,10 @@ import {
   seedUsers,
   seedPantryEvents,
   DEMO_USER_ID,
+  USER_MARIA_ID,
+  seedPantryItemsMaria,
+  seedProfileMaria,
+  seedPlanDaysMaria,
 } from './seed-data';
 
 type HouseholdMeasureDefault = { measureName: string; standardEquivalentMl: number };
@@ -210,6 +214,13 @@ class Store {
     for (const day of seedPlanDays) demoWeek.set(day.weekday, day);
     this.planWeeks.set(DEMO_USER_ID, demoWeek);
     this.profiles.set(seedProfile.ownerId, seedProfile);
+    // Second full demo account (Maria) — own pantry/profile/plan, so US-063
+    // (follow/feed) has two real, independently-usable accounts to test with.
+    for (const item of seedPantryItemsMaria) this.pantryItems.set(item.id, item);
+    const mariaWeek = new Map<Weekday, PlanDay>();
+    for (const day of seedPlanDaysMaria) mariaWeek.set(day.weekday, day);
+    this.planWeeks.set(USER_MARIA_ID, mariaWeek);
+    this.profiles.set(seedProfileMaria.ownerId, seedProfileMaria);
     for (const [key, subs] of Object.entries(seedSubstitutions)) {
       this.substitutions.set(normalizeText(key), subs);
     }

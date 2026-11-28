@@ -1159,6 +1159,54 @@ export const seedPlanDays: PlanDay[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Second full demo account (Maria) — a real, independently-usable test
+// account with its own pantry/profile/plan, distinct from DEMO_USER_ID's, so
+// two real accounts can follow each other (US-063) and both sides of every
+// per-account feature (pantry, plan, profile) have real data to show, not
+// just an empty new signup. Reuses USER_MARIA_ID/her two recipes, already
+// seeded above for the feed/follow demo.
+// ---------------------------------------------------------------------------
+
+export const seedPantryItemsMaria: PantryItem[] = [
+  { id: 'pm1', name: 'Banana', quantity: 6, unit: 'unid', category: 'Hortaliças', expiresAt: '2026-09-25', urgent: true, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm2', name: 'Aveia em flocos', quantity: 500, unit: 'g', category: 'Grãos & Massas', expiresAt: '2027-04-22', urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm3', name: 'Ovos', quantity: 12, unit: 'unid', category: 'Proteínas', expiresAt: '2026-10-15', urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm4', name: 'Queijo coalho', quantity: 180, unit: 'g', category: 'Proteínas', expiresAt: '2026-10-02', urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm5', name: 'Tomate', quantity: 0.8, unit: 'kg', category: 'Hortaliças', expiresAt: '2026-09-26', urgent: true, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm6', name: 'Goma de tapioca', quantity: 1, unit: 'kg', category: 'Grãos & Massas', expiresAt: '2027-06-22', urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm7', name: 'Canela em pó', quantity: 40, unit: 'g', category: 'Temperos & Outros', expiresAt: null, urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm8', name: 'Orégano', quantity: 30, unit: 'g', category: 'Temperos & Outros', expiresAt: null, urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm9', name: 'Leite', quantity: 1, unit: 'l', category: 'Proteínas', expiresAt: '2026-09-29', urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+  { id: 'pm10', name: 'Café em pó', quantity: 250, unit: 'g', category: 'Temperos & Outros', expiresAt: '2027-01-22', urgent: false, ownerId: USER_MARIA_ID, createdAt: now, updatedAt: now },
+];
+
+export const seedProfileMaria: Profile = {
+  ...createDefaultProfile(USER_MARIA_ID),
+  id: 'profile-maria',
+  name: 'Maria Oliveira',
+  firstName: 'Maria',
+  skillLevel: 'Iniciante',
+  equipment: [
+    { id: 'e1', label: 'Forno', active: false },
+    { id: 'e2', label: 'Air fryer', active: false },
+    { id: 'e3', label: 'Panela de pressão', active: false },
+    { id: 'e4', label: 'Batedeira', active: false },
+    { id: 'e5', label: 'Processador', active: true },
+    { id: 'e6', label: 'Fogão lento', active: false },
+  ],
+};
+
+export const seedPlanDaysMaria: PlanDay[] = [
+  { weekday: 'SEG', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: 'panqueca-de-aveia-banana' } },
+  { weekday: 'TER', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+  { weekday: 'QUA', almoco: { recipeId: null }, jantar: { recipeId: 'tapioca-recheada-queijo-tomate' }, lanche: { recipeId: null } },
+  { weekday: 'QUI', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: 'panqueca-de-aveia-banana' } },
+  { weekday: 'SEX', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+  { weekday: 'SÁB', almoco: { recipeId: null }, jantar: { recipeId: 'tapioca-recheada-queijo-tomate' }, lanche: { recipeId: null } },
+  { weekday: 'DOM', almoco: { recipeId: null }, jantar: { recipeId: null }, lanche: { recipeId: null } },
+];
+
+// ---------------------------------------------------------------------------
 // Substitutions
 // ---------------------------------------------------------------------------
 
