@@ -97,6 +97,48 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
   const [compatibilityResults, setCompatibilityResults] = useState<CompatibilityResult[]>([]);
   const [compatibilityLoading, setCompatibilityLoading] = useState(false);
 
+  // Adding/removing recipes from an ALREADY-SAVED occasion — the catalog is
+  // only fetched on demand here (tapping "Adicionar receita"), unlike the
+  // create form above which always needs it. Fixes a real gap: before this,
+  // an existing occasion's menu could only be viewed or deleted entirely,
+  // never edited — the create form was the only place that ever loaded the
+  // catalog to pick from.
+  const [menuUpdating, setMenuUpdating] = useState(false);
+  const [addingRecipe, setAddingRecipe] = useState(false);
+  const [catalog, setCatalog] = useState<RecipeDetail[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+
+  function openRecipePicker() {
+    setAddingRecipe(true);
+    if (catalog.length > 0) return;
+    setCatalogLoading(true);
+    listRecipes()
+      .then((all) => setCatalog(all.filter((r) => r.safety !== 'unsafe')))
+      .catch(() => setCatalog([]))
+      .finally(() => setCatalogLoading(false));
+  }
+
+  function addRecipeToMenu(recipeId: string) {
+    if (!occasionId || !detail) return;
+    setMenuUpdating(true);
+    updateOccasion(occasionId, { recipeIds: [...detail.occasion.recipeIds, recipeId] })
+      .then((result) => {
+        setDetail(result);
+        setAddingRecipe(false);
+      })
+      .catch((err) => Alert.alert('Erro ao adicionar receita', err instanceof Error ? err.message : 'Tente novamente.'))
+      .finally(() => setMenuUpdating(false));
+  }
+
+  function removeRecipeFromMenu(recipeId: string) {
+    if (!occasionId || !detail) return;
+    setMenuUpdating(true);
+    updateOccasion(occasionId, { recipeIds: detail.occasion.recipeIds.filter((id) => id !== recipeId) })
+      .then(setDetail)
+      .catch((err) => Alert.alert('Erro ao remover receita', err instanceof Error ? err.message : 'Tente novamente.'))
+      .finally(() => setMenuUpdating(false));
+  }
+
   useEffect(() => {
     if (!occasionId) return;
     setDetailLoading(true);
@@ -253,7 +295,49 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
             {recalculating && <ActivityIndicator color={colors.ink} style={styles.recalcSpinner} />}
           </View>
 
-          <Text style={styles.sectionLabel}>CRONOGRAMA DE PREPARO</Text>
+          <Text style={styles.sectionLabel}>RECEITAS DO CARDÁPIO</Text>
+          {detail.scaledRecipes.length === 0 && <Text style={styles.emptyHint}>Nenhuma receita no cardápio ainda.</Text>}
+          {detail.scaledRecipes.map((r) => (
+            <View key={r.recipeId} style={styles.menuRecipeRow}>
+              <Text style={styles.menuRecipeTitle}>{r.title}</Text>
+              <Pressable onPress={() => removeRecipeFromMenu(r.recipeId)} disabled={menuUpdating} hitSlop={8}>
+                <Feather name="x" size={16} color={colors.textTertiary} />
+              </Pressable>
+            </View>
+          ))}
+          {!addingRecipe && (
+            <Pressable onPress={openRecipePicker} style={styles.addRecipeRow} disabled={menuUpdating}>
+              <Feather name="plus" size={16} color={colors.ink} />
+              <Text style={styles.addRecipeText}>Adicionar receita</Text>
+            </Pressable>
+          )}
+          {addingRecipe && (
+            <View style={styles.recipePicker}>
+              {catalogLoading ? (
+                <ActivityIndicator color={colors.ink} style={styles.spinner} />
+              ) : (
+                catalog
+                  .filter((r) => !detail.occasion.recipeIds.includes(r.id))
+                  .map((recipe) => (
+                    <View key={recipe.id} style={styles.pickerRow}>
+                      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.pickerThumb} />
+                      <View style={styles.pickerInfo}>
+                        <SelectableRow
+                          label={recipe.title}
+                          selected={false}
+                          onPress={() => addRecipeToMenu(recipe.id)}
+                        />
+                      </View>
+                    </View>
+                  ))
+              )}
+              <Pressable onPress={() => setAddingRecipe(false)} style={styles.cancelPickerRow}>
+                <Text style={styles.emptyHint}>Cancelar</Text>
+              </Pressable>
+            </View>
+          )}
+
+          <Text style={[styles.sectionLabel, styles.sectionSpacing]}>CRONOGRAMA DE PREPARO</Text>
           {prepScheduleWithTitles.length === 0 ? (
             <Text style={styles.emptyHint}>Nenhuma receita no cardápio ainda.</Text>
           ) : (
@@ -355,7 +439,7 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
         ) : (
           recipes.map((recipe) => (
             <View key={recipe.id} style={styles.pickerRow}>
-              <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.pickerThumb} />
+              <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.pickerThumb} />
               <View style={styles.pickerInfo}>
                 <SelectableRow
                   label={recipe.title}
@@ -433,6 +517,19 @@ const styles = StyleSheet.create({
   pickerRow: { flexDirection: 'row', alignItems: 'center' },
   pickerThumb: { width: 36, height: 36, borderRadius: radii.s, marginRight: spacing.s },
   pickerInfo: { flex: 1 },
+  menuRecipeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.s,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.divider,
+  },
+  menuRecipeTitle: { fontSize: 14, color: colors.ink, flex: 1, marginRight: spacing.s },
+  addRecipeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingVertical: spacing.m },
+  addRecipeText: { fontSize: 14, color: colors.ink, fontWeight: '600' },
+  recipePicker: { borderWidth: 1, borderColor: colors.border, borderRadius: radii.m, padding: spacing.m, marginBottom: spacing.m },
+  cancelPickerRow: { alignItems: 'center', paddingTop: spacing.s },
   spinner: { marginVertical: spacing.l },
   cta: { marginTop: spacing.xl },
   compatRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s, marginBottom: spacing.m },

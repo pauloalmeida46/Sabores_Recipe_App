@@ -14,7 +14,7 @@ interface RecipeHeroCardProps {
 export function RecipeHeroCard({ recipe, onPress }: RecipeHeroCardProps) {
   return (
     <Pressable onPress={onPress} style={styles.card}>
-      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} style={styles.image} />
+      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} style={styles.image} />
       <View style={styles.body}>
         <Text style={typography.cardTitle}>{recipe.title}</Text>
         <View style={styles.metaRow}>

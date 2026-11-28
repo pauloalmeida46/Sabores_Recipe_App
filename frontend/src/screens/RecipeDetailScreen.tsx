@@ -674,7 +674,7 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
     <View style={styles.root}>
       <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.imageWrap}>
-          <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} style={styles.image} />
+          <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} style={styles.image} />
           <SafeAreaView edges={['top']} style={styles.imageOverlay}>
             <IconCircleButton onPress={() => navigation.goBack()}>
               <Feather name="chevron-left" size={20} color={colors.ink} />
@@ -1139,7 +1139,7 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
               ) : (
                 accompaniments.map((a) => (
                   <View key={a.id} style={styles.accompanimentRow}>
-                    <Placeholder glyph={a.glyph} imageUrl={a.imageUrl} rounded style={styles.accompanimentThumb} />
+                    <Placeholder glyph={a.glyph} imageUrl={a.imageUrl} coverBucket={a.coverBucket} rounded style={styles.accompanimentThumb} />
                     <Pressable
                       style={styles.accompanimentInfo}
                       onPress={() => navigation.navigate('RecipeDetail', { recipeId: a.id })}

@@ -81,7 +81,7 @@ export function SharedCollectionScreen({ navigation, route }: RootScreenProps<'S
                 style={styles.row}
                 onPress={() => navigation.navigate('RecipeDetail', { recipeId: recipe.id })}
               >
-                <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.thumb} />
+                <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.thumb} />
                 <View style={styles.rowInfo}>
                   <Text style={styles.rowTitle} numberOfLines={1}>
                     {recipe.title}

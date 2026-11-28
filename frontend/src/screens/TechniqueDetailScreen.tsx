@@ -16,6 +16,7 @@ function toDisplayRecipe(recipe: RecipeDetail): Recipe {
     cuisine: recipe.cuisine,
     glyph: recipe.glyph,
     imageUrl: recipe.imageUrl,
+    coverBucket: recipe.coverBucket,
     unsafe: recipe.safety === 'unsafe',
     durationMin: recipe.durationMin,
     difficulty: recipe.difficulty,

@@ -22,6 +22,7 @@ export interface FeedRecipeCard {
   cuisine: string;
   glyph: PlaceholderGlyph;
   imageUrl?: string | null;
+  coverBucket: string;
   difficulty: Difficulty;
   totalTimeMin: number;
   authorId: string;

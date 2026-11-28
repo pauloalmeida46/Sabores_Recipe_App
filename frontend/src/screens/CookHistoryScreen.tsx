@@ -112,7 +112,7 @@ export function CookHistoryScreen({ navigation }: RootScreenProps<'CookHistory'>
                 style={styles.row}
                 onPress={() => navigation.navigate('RecipeDetail', { recipeId: item.recipe.id })}
               >
-                <Placeholder glyph={item.recipe.glyph} imageUrl={item.recipe.imageUrl} rounded style={styles.thumb} />
+                <Placeholder glyph={item.recipe.glyph} imageUrl={item.recipe.imageUrl} coverBucket={item.recipe.coverBucket} rounded style={styles.thumb} />
                 <View style={styles.rowContent}>
                   <Text style={styles.title} numberOfLines={2}>
                     {item.recipe.title}
@@ -138,7 +138,7 @@ export function CookHistoryScreen({ navigation }: RootScreenProps<'CookHistory'>
                   style={styles.row}
                   onPress={() => navigation.navigate('RecipeDetail', { recipeId: recipe.id })}
                 >
-                  <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.thumb} />
+                  <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.thumb} />
                   <View style={styles.rowContent}>
                     <Text style={styles.title} numberOfLines={2}>
                       {recipe.title}

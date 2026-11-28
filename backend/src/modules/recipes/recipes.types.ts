@@ -157,6 +157,8 @@ export interface RecipeWithSafety extends Omit<Recipe, 'ratings'> {
   usageContext?: { lastServings?: number; lastSubstitutions: RecipeUsageContext['lastSubstitutions'] } | null;
   /** US-050 — computed fresh on every read from objective recipe data, never stored (see difficulty.service.ts). */
   skillLevel: SkillLevel;
+  /** Which illustrated cover-art bucket to show when `imageUrl` is empty — computed fresh on every read (see cover.service.ts). Never stored. */
+  coverBucket: string;
 }
 
 export interface RecipeDraftPayload {

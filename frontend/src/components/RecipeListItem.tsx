@@ -20,7 +20,7 @@ export function RecipeListItem({ recipe, onPress, subtitle, trailing }: RecipeLi
 
   return (
     <Pressable onPress={onPress} style={styles.row}>
-      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.thumb} />
+      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.thumb} />
       <View style={styles.content}>
         <Text style={typography.cardTitleSmall} numberOfLines={2}>
           {recipe.title}

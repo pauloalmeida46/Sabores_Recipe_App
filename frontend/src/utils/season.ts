@@ -10,12 +10,13 @@
  * for (RF/AC: use location only with explicit consent, degrade gracefully
  * when denied) without pulling in a geocoding dependency/service.
  *
- * One edge case IS handled explicitly rather than ignored: within the
- * tropics (|latitude| <= 23.5°, the Tropic of Cancer/Capricorn band), the
- * four-season model doesn't meaningfully apply — returning `null` here
- * means "no dominant season for this location", which the caller
- * (RecipesScreen) treats as "don't filter by season" rather than forcing a
- * wrong label onto a region that doesn't have one.
+ * A stricter tropical-latitude cutoff ("no dominant season near the
+ * equator") was tried and reverted: this app's primary audience is Brazil,
+ * where most of the population lives within that band, and people there
+ * still talk about "verão"/"inverno" day to day — a feature that just gives
+ * up for most of the country isn't useful. Always assigning a season from
+ * the hemisphere sign (reverted to the original, simpler behavior) is the
+ * right tradeoff for this app's actual users.
  *
  * Meteorological (not astronomical) seasons are used, i.e. calendar-month
  * aligned: Dec-Feb / Mar-May / Jun-Aug / Sep-Nov, shifted by 6 months between
@@ -53,17 +54,8 @@ const NORTHERN_HEMISPHERE_SEASONS_BY_MONTH: Season[] = [
   'inverno', // Dec
 ];
 
-/** Latitude (in degrees) of the Tropic of Cancer/Capricorn — the accepted boundary of the tropics. */
-const TROPICAL_LATITUDE_BOUND = 23.5;
-
-/**
- * `latitude < 0` → southern hemisphere (e.g. Brazil); `>= 0` → northern.
- * Returns `null` within the tropical band (see module doc comment above).
- */
-export function seasonForLocation(latitude: number, date: Date = new Date()): Season | null {
-  if (Math.abs(latitude) <= TROPICAL_LATITUDE_BOUND) {
-    return null;
-  }
+/** `latitude < 0` → southern hemisphere (e.g. Brazil); `>= 0` → northern. */
+export function seasonForLocation(latitude: number, date: Date = new Date()): Season {
   const monthIndex = date.getMonth(); // 0-11
   const table = latitude < 0 ? SOUTHERN_HEMISPHERE_SEASONS_BY_MONTH : NORTHERN_HEMISPHERE_SEASONS_BY_MONTH;
   return table[monthIndex];

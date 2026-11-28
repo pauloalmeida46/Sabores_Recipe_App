@@ -7,6 +7,7 @@ import path from 'node:path';
 // binary genuinely isn't bundled, which never happens on Render's Linux x64).
 import ffmpegPath from 'ffmpeg-static';
 import { AppError } from '../../utils/AppError';
+import { renderCard } from '../../utils/renderCard';
 import { RecipeStep } from './recipes.types';
 
 /**
@@ -27,9 +28,16 @@ import { RecipeStep } from './recipes.types';
  * uploads.service.ts's UPLOADS_DIR: fine for this scope (a regenerable
  * derived file, not user data), but it WILL be wiped on the next Render
  * free-tier restart/redeploy — regenerating it is cheap, so that's fine.
+ *
+ * TEXT RENDERING: each step's caption card is rendered to a PNG by
+ * `utils/renderCard.ts` (sharp), NOT by ffmpeg's `drawtext` filter — the
+ * `ffmpeg-static` Linux binary this module shells out to doesn't include
+ * `drawtext` at all (confirmed in production: "No such filter: 'drawtext'").
+ * ffmpeg is only ever asked to turn an already-finished PNG into a short
+ * video clip (`-loop 1 -i <png>`) and to concatenate clips — never to draw
+ * anything itself.
  */
 const VIDEO_CACHE_DIR = path.join(__dirname, '..', '..', '..', 'data', 'videos');
-const FONT_PATH = path.join(__dirname, '..', '..', '..', 'assets', 'fonts', 'DejaVuSans.ttf');
 
 const WIDTH = 720;
 const HEIGHT = 1280;
@@ -63,11 +71,11 @@ const CATEGORY_RULES: Array<{ category: StepCategory; keywords: string[] }> = [
 
 /** One background color per category — same four-plus-generic split as stepIllustration.ts's icon categories. */
 const CATEGORY_COLORS: Record<StepCategory, string> = {
-  bake: '0xE8A33D',
-  chop: '0x4A90D9',
-  mix: '0x7FB069',
-  boil: '0xD9534F',
-  generic: '0x6B5B95',
+  bake: '#E8A33D',
+  chop: '#4A90D9',
+  mix: '#7FB069',
+  boil: '#D9534F',
+  generic: '#6B5B95',
 };
 
 function categorizeStep(stepText: string): StepCategory {
@@ -80,8 +88,8 @@ function categorizeStep(stepText: string): StepCategory {
   return 'generic';
 }
 
-/** Greedy word-wrap (ffmpeg's drawtext has no built-in wrapping) — truncates with "…" past MAX_LINES. */
-function wrapText(text: string): string {
+/** Greedy word-wrap (renderCard has no built-in wrapping) — truncates with "…" past MAX_LINES. */
+function wrapText(text: string): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let current = '';
@@ -99,42 +107,12 @@ function wrapText(text: string): string {
   if (lines.length === MAX_LINES && words.join(' ').length > lines.join(' ').length) {
     lines[lines.length - 1] = `${lines[lines.length - 1]}…`;
   }
-  return lines.join('\n');
+  return lines;
 }
 
 function stepDurationSeconds(text: string): number {
   const estimate = Math.round(text.length / 18);
   return Math.min(MAX_STEP_SECONDS, Math.max(MIN_STEP_SECONDS, estimate));
-}
-
-/**
- * ffmpeg's filter-option mini-language treats `:` as the option separator —
- * a bare path breaks on both a Windows drive letter (`C:/...`, only relevant
- * running this locally via `npm run dev`; Render's Linux paths never have
- * one) and on spaces in a containing folder name. Wrapping the whole value
- * in single quotes (ffmpeg's own recommended escaping, see
- * https://ffmpeg.org/ffmpeg-filters.html#Notes-on-filtergraph-escaping)
- * sidesteps both at once, rather than backslash-escaping each special
- * character (which this module tried first and which mis-parses on a
- * Windows path — verified by hand while building this feature).
- */
-function escapeFilterPath(absolutePath: string): string {
-  const forwardSlashed = absolutePath.replace(/\\/g, '/');
-  return `'${forwardSlashed.replace(/'/g, "'\\''")}'`;
-}
-
-/**
- * Same single-quote escaping as escapeFilterPath, for an arbitrary caption
- * string instead of a path. Deliberately `text=` (inline), NOT `textfile=`:
- * this ffmpeg-static build's drawtext rejects `textfile` outright with
- * "Both text and text file provided" even with no `text` option present at
- * all (verified by hand — looks like a quirk of this specific build's
- * drawtext defaults, not a quoting bug on this module's side). `text=` with
- * literal embedded newlines works and renders multi-line exactly the same.
- */
-function escapeDrawtext(text: string): string {
-  const backslashed = text.replace(/\\/g, '\\\\').replace(/%/g, '\\%');
-  return `'${backslashed.replace(/'/g, "'\\''")}'`;
 }
 
 function runFfmpeg(args: string[]): void {
@@ -149,30 +127,29 @@ function runFfmpeg(args: string[]): void {
   }
 }
 
-function buildStepSegment(step: RecipeStep, index: number, workDir: string): string {
+async function buildStepSegment(step: RecipeStep, index: number, workDir: string): Promise<string> {
   const color = CATEGORY_COLORS[categorizeStep(step.text)];
   const duration = stepDurationSeconds(step.text);
-  const caption = `Etapa ${index + 1}\n\n${wrapText(step.text)}`;
+  const captionLines = [`Etapa ${index + 1}`, '', ...wrapText(step.text)];
+
+  const cardPng = await renderCard({
+    width: WIDTH,
+    height: HEIGHT,
+    backgroundColor: color,
+    lines: captionLines,
+    fontSize: 46,
+    textColor: '#FFFFFF',
+  });
+  const cardFile = path.join(workDir, `card-${index}.png`);
+  fs.writeFileSync(cardFile, cardPng);
 
   const segmentFile = path.join(workDir, `segment-${index}.mp4`);
-  const drawtext = [
-    `fontfile=${escapeFilterPath(FONT_PATH)}`,
-    `text=${escapeDrawtext(caption)}`,
-    'fontcolor=white',
-    'fontsize=46',
-    'line_spacing=14',
-    'x=(w-text_w)/2',
-    'y=(h-text_h)/2',
-    'box=1',
-    'boxcolor=black@0.35',
-    'boxborderw=24',
-  ].join(':');
-
   runFfmpeg([
     '-y',
-    '-f', 'lavfi',
-    '-i', `color=c=${color}:s=${WIDTH}x${HEIGHT}:d=${duration}:r=${FPS}`,
-    '-vf', `drawtext=${drawtext}`,
+    '-loop', '1',
+    '-i', cardFile,
+    '-t', String(duration),
+    '-r', String(FPS),
     '-pix_fmt', 'yuv420p',
     segmentFile,
   ]);
@@ -190,7 +167,7 @@ function concatSegments(segmentFiles: string[], workDir: string, outputFile: str
 
 export const videoService = {
   /** Generates (or returns the cached) .mp4 path for this recipe's current steps. Caller is responsible for the recipe existing/being viewable (see video.controller.ts). */
-  getOrGenerate(recipeId: string, title: string, steps: RecipeStep[]): string {
+  async getOrGenerate(recipeId: string, title: string, steps: RecipeStep[]): Promise<string> {
     if (!fs.existsSync(VIDEO_CACHE_DIR)) {
       fs.mkdirSync(VIDEO_CACHE_DIR, { recursive: true });
     }
@@ -213,7 +190,14 @@ export const videoService = {
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sabores-video-'));
     try {
       const orderedSteps = [...steps].sort((a, b) => a.order - b.order).slice(0, MAX_STEPS);
-      const segmentFiles = orderedSteps.map((step, index) => buildStepSegment(step, index, workDir));
+      const segmentFiles: string[] = [];
+      // Sequential, not Promise.all: each step shells out to ffmpeg via
+      // spawnSync (blocking), so there's no real concurrency to gain, and
+      // writing N card PNGs into the same workDir at once would just add
+      // memory pressure for nothing.
+      for (let index = 0; index < orderedSteps.length; index++) {
+        segmentFiles.push(await buildStepSegment(orderedSteps[index], index, workDir));
+      }
       concatSegments(segmentFiles, workDir, outputFile);
       return outputFile;
     } finally {

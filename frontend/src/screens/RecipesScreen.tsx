@@ -47,6 +47,7 @@ function toDisplayRecipe(recipe: RecipeDetail): Recipe {
     cuisine: recipe.cuisine,
     glyph: recipe.glyph,
     imageUrl: recipe.imageUrl,
+    coverBucket: recipe.coverBucket,
     unsafe: recipe.safety === 'unsafe',
     durationMin: recipe.durationMin,
     difficulty: recipe.difficulty,
@@ -286,14 +287,6 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
       const position = await Location.getCurrentPositionAsync({});
       const season = seasonForLocation(position.coords.latitude);
       setSeasonLabel(season);
-      if (season === null) {
-        // Tropical latitude (see utils/season.ts) — no dominant season to
-        // filter by. Searching with no filter would just dump the entire
-        // catalog here, looking like the list above it duplicated; show the
-        // explanatory message instead and nothing else.
-        setSeasonResults([]);
-        return;
-      }
       const result = await searchRecipes({ season });
       setSeasonResults(result.results);
     } catch (err) {
@@ -473,11 +466,6 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
             </Text>
           </Pressable>
           {!!seasonError && <Text style={styles.hint}>{seasonError}</Text>}
-          {!seasonError && seasonResults && seasonLabel === null && (
-            <Text style={styles.hint}>
-              Sua região fica perto do equador e não tem estações bem definidas — mostrando receitas de todas as estações.
-            </Text>
-          )}
           {!seasonError && !!seasonLabel && seasonResults && (
             <Text style={styles.hint}>
               Estação detectada: {seasonLabel}

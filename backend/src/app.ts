@@ -6,6 +6,7 @@ import { store } from './db/store';
 import { authRouter } from './modules/auth/auth.routes';
 import { pantryRouter } from './modules/pantry/pantry.routes';
 import { recipesRouter } from './modules/recipes/recipes.routes';
+import { coverRouter } from './modules/recipes/cover.routes';
 import { conversionsRouter } from './modules/conversions/conversions.routes';
 import { substitutionsRouter } from './modules/substitutions/substitutions.routes';
 import { profileRouter } from './modules/profile/profile.routes';
@@ -65,6 +66,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/pantry', pantryRouter);
 app.use('/api/recipes', recipesRouter);
+app.use('/api/recipe-covers', coverRouter);
 app.use('/api/conversions', conversionsRouter);
 app.use('/api/ingredients', substitutionsRouter);
 app.use('/api/profile', profileRouter);
