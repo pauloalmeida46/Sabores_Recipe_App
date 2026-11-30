@@ -1,6 +1,7 @@
 import { AppError } from '../../utils/AppError';
 import { pantryRepository } from './pantry.repository';
 import { pantryEventsRepository } from './pantry-events.repository';
+import { cookHistoryRepository } from '../recipes/cook-history.repository';
 import { PantryEventType, PantryItem, PantryItemCreateInput, PantryPatchInput, PantrySummary } from './pantry.types';
 
 export const pantryService = {
@@ -21,10 +22,20 @@ export const pantryService = {
         if (diff >= 0 && diff <= soonThresholdMs) expiringSoon += 1;
       }
     }
+    // US-048's cook-history tracking exists for real since Sprint 2 (see
+    // cook-history.repository.ts) — this used to be a Sprint 1 placeholder
+    // (`preparedThisMonth: 12`, always, for every account) because that
+    // history didn't exist yet; it was just never wired up afterwards.
+    const nowDate = new Date();
+    const preparedThisMonth = cookHistoryRepository.listByOwner(ownerId).filter((entry) => {
+      const completed = new Date(entry.completedAt);
+      return completed.getFullYear() === nowDate.getFullYear() && completed.getMonth() === nowDate.getMonth();
+    }).length;
+
     return {
       total: items.length,
       expiringSoon,
-      preparedThisMonth: 12, // static placeholder — no "prepared recipe" history tracked in Sprint 1
+      preparedThisMonth,
       byCategory,
     };
   },

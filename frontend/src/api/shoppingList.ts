@@ -88,6 +88,11 @@ export function deleteShoppingListItem(id: string): Promise<void> {
   return apiDelete<void>(`/shopping-list/items/${encodeURIComponent(id)}`);
 }
 
+/** "Limpar lista de compras" — removes every manual item and dismisses every plan-derived item. */
+export function clearShoppingList(): Promise<void> {
+  return apiDelete<void>('/shopping-list');
+}
+
 export function getShoppingListInsights(): Promise<ShoppingListInsights> {
   return apiGet<ShoppingListInsights>('/shopping-list/insights');
 }

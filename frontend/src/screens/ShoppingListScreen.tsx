@@ -1,17 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { Screen, HeaderBar, Button, ProgressBar, FormField, SectionHeader } from '../components';
+import { Screen, HeaderBar, Button, ProgressBar, FormField } from '../components';
 import {
   addShoppingListItem,
+  clearShoppingList,
   deleteShoppingListItem,
-  getSeasonalShoppingList,
   getShoppingList,
-  getShoppingListInsights,
   patchShoppingListItem,
-  FrequentPurchaseItem,
-  NeverUsedPurchaseItem,
-  SeasonalShoppingListResult,
   ShoppingListItem,
   ShoppingListResult,
 } from '../api/shoppingList';
@@ -109,45 +105,29 @@ export function ShoppingListScreen({ navigation }: RootScreenProps<'ShoppingList
     }
   }
 
-  // --- US-059 "Histórico de compras e padrões de consumo" ---
-  const [insightsOpen, setInsightsOpen] = useState(false);
-  const [insightsLoading, setInsightsLoading] = useState(false);
-  const [frequentItems, setFrequentItems] = useState<FrequentPurchaseItem[]>([]);
-  const [neverUsedItems, setNeverUsedItems] = useState<NeverUsedPurchaseItem[]>([]);
+  // "Limpar lista de compras" — removes every manual item and dismisses
+  // every plan-derived item, then reloads (the list comes back empty).
+  const [clearing, setClearing] = useState(false);
 
-  function handleToggleInsights() {
-    const next = !insightsOpen;
-    setInsightsOpen(next);
-    if (next) {
-      setInsightsLoading(true);
-      getShoppingListInsights()
-        .then((data) => {
-          setFrequentItems(data.frequentItems);
-          setNeverUsedItems(data.neverUsedItems);
-        })
-        .catch(() => {
-          setFrequentItems([]);
-          setNeverUsedItems([]);
-        })
-        .finally(() => setInsightsLoading(false));
-    }
-  }
-
-  // --- US-061 "Lista sazonal do mês" ---
-  const [seasonalOpen, setSeasonalOpen] = useState(false);
-  const [seasonalLoading, setSeasonalLoading] = useState(false);
-  const [seasonal, setSeasonal] = useState<SeasonalShoppingListResult | null>(null);
-
-  function handleToggleSeasonal() {
-    const next = !seasonalOpen;
-    setSeasonalOpen(next);
-    if (next) {
-      setSeasonalLoading(true);
-      getSeasonalShoppingList()
-        .then(setSeasonal)
-        .catch(() => setSeasonal(null))
-        .finally(() => setSeasonalLoading(false));
-    }
+  function handleClearList() {
+    Alert.alert(
+      'Limpar lista de compras',
+      'Isso remove todos os itens da lista (manuais e vindos do plano da semana). Deseja continuar?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Limpar',
+          style: 'destructive',
+          onPress: () => {
+            setClearing(true);
+            clearShoppingList()
+              .then(load)
+              .catch((err) => Alert.alert('Erro', err instanceof Error ? err.message : 'Não foi possível limpar a lista.'))
+              .finally(() => setClearing(false));
+          },
+        },
+      ]
+    );
   }
 
   const totalItems = list?.categories.reduce((sum, c) => sum + c.items.length, 0) ?? 0;
@@ -252,81 +232,15 @@ export function ShoppingListScreen({ navigation }: RootScreenProps<'ShoppingList
               />
             )}
 
-            {/* US-059 — purchase-history insights. */}
-            <View style={styles.section}>
-              <SectionHeader
-                label="Histórico e padrões de consumo"
-                actionLabel={insightsOpen ? 'Ocultar' : 'Ver'}
-                onPressAction={handleToggleInsights}
+            {totalItems > 0 && (
+              <Button
+                label="Limpar lista de compras"
+                variant="ghost"
+                onPress={handleClearList}
+                loading={clearing}
+                style={styles.clearButton}
               />
-              {insightsOpen && (
-                <>
-                  {insightsLoading && <ActivityIndicator color={colors.ink} style={styles.spinner} />}
-                  {!insightsLoading && frequentItems.length === 0 && neverUsedItems.length === 0 && (
-                    <Text style={styles.hint}>Ainda não há histórico de compras suficiente.</Text>
-                  )}
-                  {!insightsLoading && frequentItems.length > 0 && (
-                    <View style={styles.insightBlock}>
-                      <Text style={styles.insightTitle}>Compre em maior quantidade</Text>
-                      {frequentItems.map((i) => (
-                        <Text key={i.name} style={styles.insightRow}>
-                          {i.name} — sugestão: {formatQuantity(i.suggestedQuantity)} {i.unit} (comprado {i.timesPurchased}x)
-                        </Text>
-                      ))}
-                    </View>
-                  )}
-                  {!insightsLoading && neverUsedItems.length > 0 && (
-                    <View style={styles.insightBlock}>
-                      <Text style={styles.insightTitle}>Comprados, mas nunca usados em receitas preparadas</Text>
-                      {neverUsedItems.map((i) => (
-                        <Text key={i.name} style={styles.insightRow}>
-                          {i.name} (comprado {i.timesPurchased}x)
-                        </Text>
-                      ))}
-                    </View>
-                  )}
-                </>
-              )}
-            </View>
-
-            {/* US-061 — seasonal monthly list. */}
-            <View style={styles.section}>
-              <SectionHeader
-                label="Lista sazonal do mês"
-                actionLabel={seasonalOpen ? 'Ocultar' : 'Ver'}
-                onPressAction={handleToggleSeasonal}
-              />
-              {seasonalOpen && (
-                <>
-                  {seasonalLoading && <ActivityIndicator color={colors.ink} style={styles.spinner} />}
-                  {!seasonalLoading && seasonal && (
-                    <>
-                      {seasonal.basedOnGeneralData && (
-                        <View style={styles.disclosureBanner}>
-                          <Feather name="info" size={13} color={colors.textSecondary} />
-                          <Text style={styles.disclosureText}>
-                            {seasonal.message ?? 'Baseado em dados gerais, não no seu histórico pessoal.'}
-                          </Text>
-                        </View>
-                      )}
-                      {seasonal.categories.length === 0 && (
-                        <Text style={styles.hint}>Nenhuma sugestão sazonal disponível ainda.</Text>
-                      )}
-                      {seasonal.categories.map((group) => (
-                        <View key={group.category} style={styles.categoryBlockSmall}>
-                          <Text style={styles.categoryLabel}>{group.category.toUpperCase()}</Text>
-                          {group.items.map((item, idx) => (
-                            <Text key={`${item.name}-${idx}`} style={styles.insightRow}>
-                              {formatQuantity(item.quantity)} {item.unit} {item.name}
-                            </Text>
-                          ))}
-                        </View>
-                      ))}
-                    </>
-                  )}
-                </>
-              )}
-            </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -373,7 +287,6 @@ const styles = StyleSheet.create({
   progressLabel: { fontSize: 14, color: colors.ink, fontWeight: '600' },
   progressBar: { marginBottom: spacing.xl },
   categoryBlock: { marginBottom: spacing.l },
-  categoryBlockSmall: { marginBottom: spacing.m },
   categoryLabel: {
     fontSize: 12,
     letterSpacing: 1,
@@ -413,19 +326,5 @@ const styles = StyleSheet.create({
   addFormActions: { flexDirection: 'row', gap: spacing.m },
   addFormActionButton: { flex: 1 },
   errorText: { fontSize: 12, color: colors.danger, marginBottom: spacing.m },
-  section: { marginTop: spacing.xxl },
-  hint: { fontSize: 13, color: colors.textSecondary },
-  insightBlock: { marginBottom: spacing.l },
-  insightTitle: { fontSize: 13, fontWeight: '600', color: colors.ink, marginBottom: spacing.s },
-  insightRow: { fontSize: 13, color: colors.textSecondary, marginBottom: spacing.xs },
-  disclosureBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.s,
-    backgroundColor: colors.placeholder,
-    padding: spacing.m,
-    borderRadius: radii.s,
-    marginBottom: spacing.m,
-  },
-  disclosureText: { flex: 1, fontSize: 12, color: colors.textSecondary },
+  clearButton: { marginTop: spacing.l },
 });

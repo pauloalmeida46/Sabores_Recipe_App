@@ -338,6 +338,19 @@ export const shoppinglistService = {
     throw AppError.badRequest(`Id de item inválido: "${id}".`);
   },
 
+  /** "Limpar lista de compras" — removes every manual item and dismisses every
+   * currently-derived line (same mechanism as deleting them one by one above),
+   * so the list comes back empty on the next GET instead of being recomputed
+   * right back from the plan/pantry. */
+  clearAll(ownerId: string): void {
+    for (const item of shoppinglistRepository.listManualItems(ownerId)) {
+      shoppinglistRepository.deleteManualItem(item.id);
+    }
+    for (const line of this.computeDerivedLines(ownerId)) {
+      shoppinglistRepository.dismiss(ownerId, recoverDismissKey(line.id));
+    }
+  },
+
   /**
    * US-059: purchase-history-derived insights. Both thresholds below are
    * deliberately small/simple (see module-level constants) — a mock-data

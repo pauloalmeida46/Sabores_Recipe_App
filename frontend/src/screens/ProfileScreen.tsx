@@ -371,22 +371,6 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               </View>
               <Feather name="chevron-right" size={18} color={colors.textTertiary} />
             </Pressable>
-            <Text style={[styles.sectionLabel, styles.sectionSpacing]}>PREFERÊNCIAS</Text>
-            <View style={styles.prefRow}>
-              <Text style={styles.prefLabel}>Notificações de validade</Text>
-              <Text style={styles.prefValue}>{profile.preferences.expiryNoticeDays} dias antes</Text>
-            </View>
-            <View style={styles.prefRow}>
-              <Text style={styles.prefLabel}>Sincronizar entre dispositivos</Text>
-              <Text style={styles.prefValue}>
-                {profile.preferences.syncDevices ? 'Ativado' : 'Desativado'}
-              </Text>
-            </View>
-            <View style={[styles.prefRow, styles.prefRowLast]}>
-              <Text style={styles.prefLabel}>Backup automático</Text>
-              <Text style={styles.prefValue}>{profile.preferences.autoBackup}</Text>
-            </View>
-
             {!!saveError && <Text style={styles.submitError}>{saveError}</Text>}
             <Button
               label="Salvar alterações"
@@ -487,16 +471,6 @@ const styles = StyleSheet.create({
   },
   linkRowText: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   linkRowLabel: { fontSize: 15, color: colors.ink },
-  prefRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.l,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.divider,
-  },
-  prefRowLast: { borderBottomWidth: 0 },
-  prefLabel: { fontSize: 15, color: colors.ink },
-  prefValue: { fontSize: 14, color: colors.textSecondary },
   save: { marginTop: spacing.xl },
   logout: {
     flexDirection: 'row',

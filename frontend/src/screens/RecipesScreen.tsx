@@ -128,7 +128,10 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
     [equipmentOnly, ownedEquipmentSet]
   );
 
-  // US-069: technique chips, entry point into TechniqueDetailScreen.
+  // US-069: technique chips, entry point into TechniqueDetailScreen. Hidden
+  // behind its own dropdown toggle, same as the filters below, so the screen
+  // doesn't open with every chip row expanded.
+  const [showTechniques, setShowTechniques] = useState(false);
   const [techniques, setTechniques] = useState<Technique[]>([]);
   useEffect(() => {
     getTechniques()
@@ -437,101 +440,110 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
         <Text style={styles.hint}>Toque no microfone para buscar por voz</Text>
         {!!voiceSummary && <Text style={styles.hint}>{voiceSummary}</Text>}
 
-        <View style={styles.chipsRow}>
-          {QUICK_FILTERS.map((filter) => (
-            <Chip
-              key={filter}
-              label={filter}
-              selected={quickFilter === filter}
-              onPress={() => setQuickFilter(filter)}
-            />
-          ))}
-          <Pressable style={styles.addFilter} onPress={() => setShowFilters((v) => !v)}>
-            <Text style={styles.addFilterText}>+ Adicionar filtro</Text>
-          </Pressable>
-        </View>
+        <Pressable style={styles.filtersToggle} onPress={() => setShowFilters((v) => !v)}>
+          <Text style={styles.filtersToggleText}>Filtros</Text>
+          <Feather name={showFilters ? 'chevron-up' : 'chevron-down'} size={18} color={colors.ink} />
+        </Pressable>
 
-        <Chip
-          label="Só com meu equipamento"
-          selected={equipmentOnly}
-          onPress={() => setEquipmentOnly((v) => !v)}
-          style={styles.equipmentChip}
-        />
-
-        {techniques.length > 0 && (
-          <View style={styles.techniquesSection}>
-            <Text style={styles.sectionLabel}>TÉCNICAS CULINÁRIAS</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.techniquesScroll}>
-              {techniques.map((t) => (
+        {showFilters && (
+          <>
+            <View style={styles.chipsRow}>
+              {QUICK_FILTERS.map((filter) => (
                 <Chip
-                  key={t.id}
-                  label={t.name}
-                  onPress={() => navigation.navigate('TechniqueDetail', { techniqueId: t.id })}
+                  key={filter}
+                  label={filter}
+                  selected={quickFilter === filter}
+                  onPress={() => setQuickFilter(filter)}
                 />
               ))}
-            </ScrollView>
-          </View>
+            </View>
+
+            <Chip
+              label="Só com meu equipamento"
+              selected={equipmentOnly}
+              onPress={() => setEquipmentOnly((v) => !v)}
+              style={styles.equipmentChip}
+            />
+
+            <View style={styles.filterPanel}>
+              <Text style={styles.filterGroupLabel}>Tempo de preparo</Text>
+              {PREP_TIMES.map((option) => (
+                <SelectableRow
+                  key={option}
+                  label={option}
+                  selected={prepTime === option}
+                  onPress={() => setPrepTime((prev) => (prev === option ? null : option))}
+                />
+              ))}
+
+              <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Dificuldade</Text>
+              {DIFFICULTIES.map((option) => (
+                <SelectableRow
+                  key={option}
+                  shape="radio"
+                  label={option}
+                  selected={difficulty === option}
+                  onPress={() => setDifficulty((prev) => (prev === option ? null : option))}
+                />
+              ))}
+
+              <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Tipo de dieta</Text>
+              {DIETS.map((option) => (
+                <SelectableRow
+                  key={option}
+                  label={option}
+                  selected={diets.includes(option)}
+                  onPress={() => toggleDiet(option)}
+                />
+              ))}
+              {diets.length > 1 && (
+                <Text style={styles.hint}>
+                  A busca só suporta uma dieta por vez — apenas "{diets[0]}" será considerada.
+                </Text>
+              )}
+
+              <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Ingrediente em destaque</Text>
+              <TextInput
+                value={highlightIngredient}
+                onChangeText={setHighlightIngredient}
+                placeholder="ex.: cogumelos"
+                placeholderTextColor={colors.textTertiary}
+                style={styles.filterInput}
+              />
+
+              <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Ingrediente a excluir</Text>
+              <TextInput
+                value={excludeIngredient}
+                onChangeText={setExcludeIngredient}
+                placeholder="ex.: glúten"
+                placeholderTextColor={colors.textTertiary}
+                style={styles.filterInput}
+              />
+            </View>
+          </>
         )}
 
         {isSeasonMode && !seasonLoading && !seasonError && !!seasonLabel && (
           <Text style={styles.hint}>Estação detectada: {seasonLabel}.</Text>
         )}
 
-        {showFilters && (
-          <View style={styles.filterPanel}>
-            <Text style={styles.filterGroupLabel}>Tempo de preparo</Text>
-            {PREP_TIMES.map((option) => (
-              <SelectableRow
-                key={option}
-                label={option}
-                selected={prepTime === option}
-                onPress={() => setPrepTime((prev) => (prev === option ? null : option))}
-              />
-            ))}
-
-            <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Dificuldade</Text>
-            {DIFFICULTIES.map((option) => (
-              <SelectableRow
-                key={option}
-                shape="radio"
-                label={option}
-                selected={difficulty === option}
-                onPress={() => setDifficulty((prev) => (prev === option ? null : option))}
-              />
-            ))}
-
-            <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Tipo de dieta</Text>
-            {DIETS.map((option) => (
-              <SelectableRow
-                key={option}
-                label={option}
-                selected={diets.includes(option)}
-                onPress={() => toggleDiet(option)}
-              />
-            ))}
-            {diets.length > 1 && (
-              <Text style={styles.hint}>
-                A busca só suporta uma dieta por vez — apenas "{diets[0]}" será considerada.
-              </Text>
+        {techniques.length > 0 && (
+          <View style={styles.techniquesSection}>
+            <Pressable style={styles.techniquesHeader} onPress={() => setShowTechniques((v) => !v)}>
+              <Text style={styles.sectionLabel}>TÉCNICAS CULINÁRIAS</Text>
+              <Feather name={showTechniques ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textTertiary} />
+            </Pressable>
+            {showTechniques && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.techniquesScroll}>
+                {techniques.map((t) => (
+                  <Chip
+                    key={t.id}
+                    label={t.name}
+                    onPress={() => navigation.navigate('TechniqueDetail', { techniqueId: t.id })}
+                  />
+                ))}
+              </ScrollView>
             )}
-
-            <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Ingrediente em destaque</Text>
-            <TextInput
-              value={highlightIngredient}
-              onChangeText={setHighlightIngredient}
-              placeholder="ex.: cogumelos"
-              placeholderTextColor={colors.textTertiary}
-              style={styles.filterInput}
-            />
-
-            <Text style={[styles.filterGroupLabel, styles.filterGroupSpacing]}>Ingrediente a excluir</Text>
-            <TextInput
-              value={excludeIngredient}
-              onChangeText={setExcludeIngredient}
-              placeholder="ex.: glúten"
-              placeholderTextColor={colors.textTertiary}
-              style={styles.filterInput}
-            />
           </View>
         )}
 
@@ -671,24 +683,33 @@ const styles = StyleSheet.create({
     marginTop: spacing.l,
     gap: spacing.s,
   },
-  addFilter: {
+  filtersToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.l,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.s,
     paddingHorizontal: spacing.l,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
-  addFilterText: {
+  filtersToggleText: {
     fontSize: 14,
     color: colors.ink,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   equipmentChip: {
-    marginTop: spacing.s,
+    marginTop: spacing.m,
     alignSelf: 'flex-start',
   },
   techniquesSection: {
     marginTop: spacing.l,
+  },
+  techniquesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   sectionLabel: {
     fontSize: 12,

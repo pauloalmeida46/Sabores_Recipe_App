@@ -22,3 +22,4 @@ shoppingListRouter.post('/items/bulk', validateBody(bulkAddItemsSchema), shoppin
 shoppingListRouter.post('/items', validateBody(addItemSchema), shoppingListController.addItem);
 shoppingListRouter.patch('/items/:id', validateBody(patchItemSchema), shoppingListController.patchItem);
 shoppingListRouter.delete('/items/:id', shoppingListController.removeItem);
+shoppingListRouter.delete('/', shoppingListController.clearAll);

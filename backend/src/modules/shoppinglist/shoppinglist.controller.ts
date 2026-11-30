@@ -63,6 +63,11 @@ export const shoppingListController = {
     res.status(204).send();
   },
 
+  clearAll(req: Request, res: Response) {
+    shoppinglistService.clearAll(req.userId!);
+    res.status(204).send();
+  },
+
   /** Mounted on /api/ingredients (substitutions.routes.ts) — see that file for why. */
   setCustomPrice(req: Request, res: Response) {
     shoppinglistService.setCustomPrice(req.userId!, req.params.name, req.body.price);
