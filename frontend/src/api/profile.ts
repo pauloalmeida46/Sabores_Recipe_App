@@ -56,6 +56,8 @@ export interface Profile {
   goalWeightKg?: number;
   /** Derived server-side on every GET from heightCm/currentWeightKg — never patched directly, `null` when either is missing. */
   bmi?: number | null;
+  /** US-063 — how many accounts follow this one; computed server-side on every GET. */
+  followerCount: number;
 }
 
 export interface ProfilePatchInput {

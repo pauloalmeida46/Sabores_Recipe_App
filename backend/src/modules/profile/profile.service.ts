@@ -2,6 +2,7 @@ import { AppError } from '../../utils/AppError';
 import { profileRepository } from './profile.repository';
 import { Profile, ProfilePatchInput, ProfileWithBmi, Restriction, RestrictionKind } from './profile.types';
 import { AllergenKey } from '../allergens/allergens';
+import { socialRepository } from '../social/social.repository';
 
 /** BMI = kg / m². `null` when height or weight is missing — never a divide-by-zero guess. */
 export function computeBmi(heightCm?: number, currentWeightKg?: number): number | null {
@@ -14,7 +15,11 @@ export const profileService = {
   get(ownerId: string): ProfileWithBmi {
     const profile = profileRepository.find(ownerId);
     if (!profile) throw AppError.notFound(`Perfil do usuário ${ownerId} não encontrado.`);
-    return { ...profile, bmi: computeBmi(profile.heightCm, profile.currentWeightKg) };
+    return {
+      ...profile,
+      bmi: computeBmi(profile.heightCm, profile.currentWeightKg),
+      followerCount: socialRepository.followerCount(ownerId),
+    };
   },
 
   patch(ownerId: string, input: ProfilePatchInput): Profile {

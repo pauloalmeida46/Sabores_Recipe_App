@@ -36,6 +36,7 @@ import {
   VisibleCollaborativeTag,
 } from '../api/recipes';
 import { addRecipeToCollection, listCollections, Collection } from '../api/collections';
+import { likeRecipe, unlikeRecipe } from '../api/social';
 import { lookupSubstitutions, SubstitutionOption } from '../api/substitutions';
 import { getPantryItems, PantryItem } from '../api/pantry';
 import { getProfile, DailyGoals } from '../api/profile';
@@ -120,6 +121,9 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
   const [tab, setTab] = useState<Tab>('Ingredientes');
   const [servings, setServings] = useState(1);
   const [favorite, setFavoriteState] = useState(false);
+  // US-063 — same like mechanism the feed already uses (social.ts's likeRecipe/unlikeRecipe), separate concept from the bookmark-style "favorite" heart above.
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
   const [scaleWarning, setScaleWarning] = useState<string | undefined>(undefined);
   // US-034 — plain-language explanation when the measure-feedback adjustment kicked in.
   const [adjustmentNote, setAdjustmentNote] = useState<string | undefined>(undefined);
@@ -209,6 +213,8 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
         setServings(data.usageContext?.lastServings ?? data.servings);
         setIngredients(data.ingredients);
         setFavoriteState(data.myFavorite);
+        setLiked(data.myLike);
+        setLikeCount(data.likeCount);
       })
       .catch((err) => {
         setRecipe(null);
@@ -486,6 +492,18 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
     });
   }
 
+  function handleToggleLike() {
+    if (!recipe) return;
+    const next = !liked;
+    setLiked(next); // optimistic — reverted on failure below
+    setLikeCount((c) => c + (next ? 1 : -1));
+    (next ? likeRecipe(recipe.id) : unlikeRecipe(recipe.id)).catch((err) => {
+      setLiked(!next);
+      setLikeCount((c) => c + (next ? -1 : 1));
+      Alert.alert('Erro ao curtir', err instanceof Error ? err.message : 'Tente novamente.');
+    });
+  }
+
   function handleRate() {
     // US-055 — rating while a variant is selected rates THAT variant,
     // separately from the base recipe's own rating history.
@@ -727,6 +745,13 @@ export function RecipeDetailScreen({ navigation, route }: RootScreenProps<'Recip
               </Pressable>
             </View>
           </View>
+
+          <Pressable onPress={handleToggleLike} style={styles.likeRow} hitSlop={8}>
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={16} color={colors.danger} />
+            <Text style={styles.likeCountText}>
+              {likeCount} {likeCount === 1 ? 'curtida' : 'curtidas'}
+            </Text>
+          </Pressable>
 
           <View style={styles.quickActionsRow}>
             {servings !== 1 && (
@@ -1453,6 +1478,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.m,
   },
   meta: { fontSize: 14, color: colors.textSecondary },
+  likeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.s, alignSelf: 'flex-start' },
+  likeCountText: { fontSize: 13, color: colors.textSecondary },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -191,7 +191,10 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               </IconCircleButton>
               <View style={styles.headerText}>
                 <Text style={typography.cardTitle}>{profile.name}</Text>
-                <Text style={styles.editLink}>Editar perfil</Text>
+                {/* "Editar perfil" era só texto decorativo — editar já acontece ao mudar os campos abaixo e tocar em "Salvar alterações". */}
+                <Text style={styles.followerCountText}>
+                  {profile.followerCount} {profile.followerCount === 1 ? 'seguidor' : 'seguidores'}
+                </Text>
               </View>
             </View>
 
@@ -430,7 +433,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxl,
   },
   headerText: { marginLeft: spacing.l },
-  editLink: { fontSize: 13, color: colors.textSecondary, marginTop: 4 },
+  followerCountText: { fontSize: 13, color: colors.textSecondary, marginTop: 4 },
   avatarClip: { overflow: 'hidden' },
   avatarImage: { width: 64, height: 64 },
   sectionLabel: {

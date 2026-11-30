@@ -313,6 +313,9 @@ export interface RecipeDetail {
   } | null;
   /** US-050 — computed server-side from objective recipe data, never set by the user. */
   skillLevel: SkillLevel;
+  /** US-063 — same like mechanism the feed already uses, now on every recipe response. */
+  likeCount: number;
+  myLike: boolean;
 }
 
 /** US-050 — this account's progression suggestions (empty until it has completed enough 'Iniciante' recipes). */

@@ -159,6 +159,9 @@ export interface RecipeWithSafety extends Omit<Recipe, 'ratings'> {
   usageContext?: { lastServings?: number; lastSubstitutions: RecipeUsageContext['lastSubstitutions'] } | null;
   /** US-050 — computed fresh on every read from objective recipe data, never stored (see difficulty.service.ts). */
   skillLevel: SkillLevel;
+  /** US-063 — same "like" mechanism the feed already uses (social.repository.ts's feedLikes), now also surfaced on the recipe's own detail view, not just inside a feed card. */
+  likeCount: number;
+  myLike: boolean;
 }
 
 export interface RecipeDraftPayload {

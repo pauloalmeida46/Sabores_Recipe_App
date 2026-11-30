@@ -98,7 +98,8 @@ export function UserProfileScreen({ navigation, route }: RootScreenProps<'UserPr
             </View>
             <Text style={typography.cardTitle}>{profile.name}</Text>
             <Text style={styles.recipeCount}>
-              {profile.recipeCount} {profile.recipeCount === 1 ? 'receita' : 'receitas'}
+              {profile.recipeCount} {profile.recipeCount === 1 ? 'receita' : 'receitas'} ·{' '}
+              {profile.followerCount} {profile.followerCount === 1 ? 'seguidor' : 'seguidores'}
             </Text>
             <Pressable
               onPress={handleToggleFollow}

@@ -50,6 +50,7 @@ export const socialService = {
       name: target.name,
       avatarUrl: userAvatarUrl(target.id),
       recipeCount: recipes.length,
+      followerCount: socialRepository.followerCount(targetId),
       isFollowing: socialRepository.isFollowing(viewerId, targetId),
       recipes: attachSafetyToMany(recipes, viewerId),
     };

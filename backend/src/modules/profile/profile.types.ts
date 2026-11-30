@@ -88,4 +88,6 @@ export interface ProfilePatchInput {
  */
 export interface ProfileWithBmi extends Profile {
   bmi: number | null;
+  /** US-063 — how many accounts follow this one; computed fresh on every read (see social.repository.ts), never stored here. */
+  followerCount: number;
 }

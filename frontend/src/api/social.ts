@@ -28,6 +28,7 @@ export interface PublicUserProfile {
   name: string;
   avatarUrl?: string;
   recipeCount: number;
+  followerCount: number;
   isFollowing: boolean;
   recipes: RecipeDetail[];
 }

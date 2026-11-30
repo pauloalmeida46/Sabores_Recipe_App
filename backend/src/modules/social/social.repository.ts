@@ -22,6 +22,15 @@ export const socialRepository = {
     return store.follows.get(followerId)?.has(followedId) ?? false;
   },
 
+  /** How many accounts follow `userId` — the reverse of `listFollowing`, computed by scanning every account's follow set (fine at this app's scale; same simplicity tradeoff as the rest of this in-memory store). */
+  followerCount(userId: string): number {
+    let count = 0;
+    for (const followedSet of store.follows.values()) {
+      if (followedSet.has(userId)) count += 1;
+    }
+    return count;
+  },
+
   listFollowing(followerId: string): string[] {
     return Array.from(store.follows.get(followerId) ?? []);
   },

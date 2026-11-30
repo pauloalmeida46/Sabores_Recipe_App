@@ -13,6 +13,7 @@ import { recipeAllergenStatus } from '../allergens/allergens';
 import { favoritesRepository } from '../recipes/favorites.repository';
 import { usageContextRepository } from '../recipes/usage-context.repository';
 import { computeSkillLevel } from '../recipes/difficulty.service';
+import { socialRepository } from '../social/social.repository';
 
 /**
  * For each allergen the viewer can't eat:
@@ -88,6 +89,9 @@ function toClient(recipe: Recipe, activeAllergenKeys: Set<string>, ownerId?: str
       : null,
     // US-050 — computed fresh on every read, same spot as safety (never stored).
     skillLevel: computeSkillLevel(recipe),
+    // US-063 — same like mechanism the feed already uses, now on every recipe response.
+    likeCount: socialRepository.likeCount(recipe.id),
+    myLike: ownerId ? socialRepository.isLiked(recipe.id, ownerId) : false,
   };
 }
 
