@@ -40,8 +40,6 @@ export type RootStackParamList = {
   SharedCollection: { token?: string } | undefined;
   /** US-062 — scans a recipe QR code fully offline and opens `NewRecipeForm` with the decoded draft on success. */
   ScanRecipeQr: undefined;
-  /** US-063 — day-grouped timeline of recipes from followed accounts, with like/comment and a "Pessoas" discovery section. */
-  Feed: undefined;
   /** US-065/066 — "Backup e nuvem": automatic daily backup list/restore + encrypted export/import. */
   Backup: undefined;
   /** US-063 — read-only view of another account (reached by tapping a "Pessoas" row, not the follow button). */
@@ -53,6 +51,8 @@ export type TabParamList = {
   Pantry: undefined;
   Recipes: undefined;
   Plan: undefined;
+  /** US-063 — day-grouped timeline of recipes from followed accounts, with like/comment and a "Pessoas" discovery section. Its own tab now, not just a link off Profile. */
+  Feed: undefined;
   Profile: undefined;
 };
 

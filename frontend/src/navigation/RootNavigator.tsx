@@ -21,7 +21,6 @@ import { CookHistoryScreen } from '../screens/CookHistoryScreen';
 import { CollectionsScreen } from '../screens/CollectionsScreen';
 import { SharedCollectionScreen } from '../screens/SharedCollectionScreen';
 import { ScanRecipeQrScreen } from '../screens/ScanRecipeQrScreen';
-import { FeedScreen } from '../screens/FeedScreen';
 import { BackupScreen } from '../screens/BackupScreen';
 import { UserProfileScreen } from '../screens/UserProfileScreen';
 import { Screen } from '../components';
@@ -97,7 +96,6 @@ export function RootNavigator() {
       <Stack.Screen name="Collections" component={CollectionsScreen} />
       <Stack.Screen name="SharedCollection" component={SharedCollectionScreen} />
       <Stack.Screen name="ScanRecipeQr" component={ScanRecipeQrScreen} />
-      <Stack.Screen name="Feed" component={FeedScreen} />
       <Stack.Screen name="Backup" component={BackupScreen} />
       <Stack.Screen name="UserProfile" component={UserProfileScreen} />
     </Stack.Navigator>

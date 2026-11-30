@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Tex
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Screen, HeaderBar, Placeholder, Badge } from '../components';
 import { colors, radii, spacing, typography } from '../theme';
-import { RootScreenProps } from '../navigation/types';
+import { TabScreenProps } from '../navigation/types';
 import { resolveImageUrl } from '../api/config';
 import {
   addFeedComment,
@@ -81,7 +81,7 @@ function PersonRow({ user, busy, onToggle, onPressProfile }: PersonRowProps) {
  * the backend's social.service.ts#getFeed doc comment for the same honesty
  * note already used elsewhere in this project, e.g. pantry-insights.service.ts).
  */
-export function FeedScreen({ navigation }: RootScreenProps<'Feed'>) {
+export function FeedScreen({ navigation }: TabScreenProps<'Feed'>) {
   const [tab, setTab] = useState<'feed' | 'people'>('feed');
 
   const [feed, setFeed] = useState<FeedResult | null>(null);

@@ -55,6 +55,8 @@ module.exports = {
       'expo-sharing',
       // US-016 — real on-device speech-to-text for voice search (adds RECORD_AUDIO on Android automatically).
       'expo-speech-recognition',
+      // Lets App.tsx hide the Android system nav bar (back/home/recents) so it stops overlapping the app's own bottom tab bar.
+      'expo-navigation-bar',
     ],
     extra: {
       apiBaseUrl: process.env.API_BASE_URL || null,

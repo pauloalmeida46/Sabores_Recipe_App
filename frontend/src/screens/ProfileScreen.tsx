@@ -363,14 +363,6 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
               </View>
               <Feather name="chevron-right" size={18} color={colors.textTertiary} />
             </Pressable>
-            {/* US-063 — "Seguir usuários e receber novidades em feed". */}
-            <Pressable style={styles.linkRow} onPress={() => navigation.navigate('Feed')}>
-              <View style={styles.linkRowText}>
-                <Feather name="users" size={16} color={colors.ink} />
-                <Text style={styles.linkRowLabel}>Feed de receitas e comunidade</Text>
-              </View>
-              <Feather name="chevron-right" size={18} color={colors.textTertiary} />
-            </Pressable>
             {/* US-065/066 — "Backup e nuvem": backup automático + exportar/importar backup criptografado. */}
             <Pressable style={styles.linkRow} onPress={() => navigation.navigate('Backup')}>
               <View style={styles.linkRowText}>
