@@ -7,8 +7,8 @@ import { RecipeWithSafety } from './recipes.types';
 export const favoritesService = {
   /** Full `RecipeWithSafety[]` (not just ids) so the later list screen can render straight off this. */
   list(ownerId: string): RecipeWithSafety[] {
-    const favoriteIds = new Set(favoritesRepository.list(ownerId));
-    const recipes = recipesRepository.list().filter((r) => favoriteIds.has(r.id));
+    const favoriteIds = favoritesRepository.list(ownerId);
+    const recipes = recipesRepository.listByIds(favoriteIds);
     return attachSafetyToMany(recipes, ownerId);
   },
 

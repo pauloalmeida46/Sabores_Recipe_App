@@ -2,14 +2,20 @@ import { AppError } from '../../utils/AppError';
 import { socialRepository } from './social.repository';
 import { recipesRepository } from '../recipes/recipes.repository';
 import { authRepository } from '../auth/auth.repository';
-import { DiscoverableUser, FeedCommentView, FeedDayGroup, FeedRecipeCard, FeedResult } from './social.types';
+import { profileRepository } from '../profile/profile.repository';
+import { attachSafetyToMany } from '../safety/safety.service';
+import { DiscoverableUser, FeedCommentView, FeedDayGroup, FeedRecipeCard, FeedResult, PublicUserProfile } from './social.types';
 
 function recipeCountFor(userId: string): number {
-  return recipesRepository.list().filter((r) => r.createdByUserId === userId).length;
+  return recipesRepository.listByOwner(userId).length;
 }
 
 function userName(userId: string): string {
   return authRepository.findUserById(userId)?.name ?? 'Usuário';
+}
+
+function userAvatarUrl(userId: string): string | undefined {
+  return profileRepository.find(userId)?.avatarUrl;
 }
 
 export const socialService = {
@@ -21,9 +27,32 @@ export const socialService = {
       .map((u) => ({
         id: u.id,
         name: u.name,
+        avatarUrl: userAvatarUrl(u.id),
         recipeCount: recipeCountFor(u.id),
         isFollowing: socialRepository.isFollowing(requesterId, u.id),
       }));
+  },
+
+  /**
+   * US-063 — tapping a "Pessoas" row (NOT the follow button) opens this: the
+   * one deliberate exception to recipes being private, so browsing who
+   * someone is and what they've made is how you decide whether to follow
+   * them — see PublicUserProfile's doc comment in social.types.ts.
+   */
+  getPublicProfile(viewerId: string, targetId: string): PublicUserProfile {
+    const target = authRepository.findUserById(targetId);
+    if (!target) {
+      throw AppError.notFound(`Usuário ${targetId} não encontrado.`);
+    }
+    const recipes = recipesRepository.listByOwner(targetId);
+    return {
+      id: target.id,
+      name: target.name,
+      avatarUrl: userAvatarUrl(target.id),
+      recipeCount: recipes.length,
+      isFollowing: socialRepository.isFollowing(viewerId, targetId),
+      recipes: attachSafetyToMany(recipes, viewerId),
+    };
   },
 
   follow(followerId: string, followedId: string): void {
@@ -60,8 +89,7 @@ export const socialService = {
 
     const lastCheckAt = socialRepository.getLastFeedCheckAt(requesterId);
     const recipes = recipesRepository
-      .list()
-      .filter((r) => r.createdByUserId && followingIds.has(r.createdByUserId))
+      .listByOwners(Array.from(followingIds))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
     const byDate = new Map<string, FeedRecipeCard[]>();

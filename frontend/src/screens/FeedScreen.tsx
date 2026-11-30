@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Screen, HeaderBar, Placeholder, Badge } from '../components';
 import { colors, radii, spacing, typography } from '../theme';
 import { RootScreenProps } from '../navigation/types';
+import { resolveImageUrl } from '../api/config';
 import {
   addFeedComment,
   followUser,
@@ -29,20 +30,28 @@ interface PersonRowProps {
   user: DiscoverableUser;
   busy: boolean;
   onToggle: () => void;
+  onPressProfile: () => void;
 }
 
-function PersonRow({ user, busy, onToggle }: PersonRowProps) {
+/** Tapping the avatar/name (NOT the follow button) opens the public profile — viewing someone's recipes never requires following them first. */
+function PersonRow({ user, busy, onToggle, onPressProfile }: PersonRowProps) {
   return (
     <View style={styles.personRow}>
-      <View style={styles.personAvatar}>
-        <Feather name="user" size={18} color={colors.ink} />
-      </View>
-      <View style={styles.personInfo}>
-        <Text style={styles.personName}>{user.name}</Text>
-        <Text style={styles.personMeta}>
-          {user.recipeCount} {user.recipeCount === 1 ? 'receita' : 'receitas'}
-        </Text>
-      </View>
+      <Pressable style={styles.personMain} onPress={onPressProfile}>
+        <View style={styles.personAvatar}>
+          {user.avatarUrl ? (
+            <Image source={{ uri: resolveImageUrl(user.avatarUrl) }} style={styles.personAvatarImage} resizeMode="cover" />
+          ) : (
+            <Feather name="user" size={18} color={colors.ink} />
+          )}
+        </View>
+        <View style={styles.personInfo}>
+          <Text style={styles.personName}>{user.name}</Text>
+          <Text style={styles.personMeta}>
+            {user.recipeCount} {user.recipeCount === 1 ? 'receita' : 'receitas'}
+          </Text>
+        </View>
+      </Pressable>
       <Pressable
         onPress={onToggle}
         disabled={busy}
@@ -306,6 +315,7 @@ export function FeedScreen({ navigation }: RootScreenProps<'Feed'>) {
                     user={u}
                     busy={followBusyId === u.id}
                     onToggle={() => handleToggleFollow(u)}
+                    onPressProfile={() => navigation.navigate('UserProfile', { userId: u.id })}
                   />
                 ))}
               </View>
@@ -335,7 +345,13 @@ export function FeedScreen({ navigation }: RootScreenProps<'Feed'>) {
             )}
             {!peopleLoading &&
               people.map((u) => (
-                <PersonRow key={u.id} user={u} busy={followBusyId === u.id} onToggle={() => handleToggleFollow(u)} />
+                <PersonRow
+                  key={u.id}
+                  user={u}
+                  busy={followBusyId === u.id}
+                  onToggle={() => handleToggleFollow(u)}
+                  onPressProfile={() => navigation.navigate('UserProfile', { userId: u.id })}
+                />
               ))}
           </>
         )}
@@ -426,6 +442,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.divider,
     gap: spacing.m,
   },
+  personMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   personAvatar: {
     width: 40,
     height: 40,
@@ -434,7 +451,9 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
+  personAvatarImage: { width: 40, height: 40 },
   personInfo: { flex: 1 },
   personName: { fontSize: 14, fontWeight: '600', color: colors.ink },
   personMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },

@@ -15,7 +15,7 @@ import { normalize as normalizeLabel } from '../utils/allergens';
 import { parseVoiceIntent } from '../utils/voiceIntent';
 import { Season, seasonForLocation } from '../utils/season';
 
-const QUICK_FILTERS = ['Todas', 'Minhas receitas', 'Rápidas', 'Modo rápido', 'Vegetariano', 'Sem glúten', 'Bebidas', 'Estação'] as const;
+const QUICK_FILTERS = ['Todas', 'Rápidas', 'Modo rápido', 'Vegetariano', 'Sem glúten', 'Bebidas', 'Estação'] as const;
 const PREP_TIMES = ['Até 15 minutos', 'Até 30 minutos', 'Até 1 hora', 'Sem limite'];
 // Fixed a pre-existing mock bug: the backend's real `Recipe.difficulty` enum is
 // 'Fácil' | 'Intermediário' | 'Avançado' — 'Iniciante' never matched any real
@@ -187,7 +187,6 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
         diet: dietParam,
         highlightIngredient: highlightIngredient.trim() || undefined,
         excludeIngredient: excludeIngredient.trim() || undefined,
-        mine: quickFilter === 'Minhas receitas',
         // US-068 — 'Bebidas' shows ONLY drink recipes; every other quick filter leaves category unset (comida + bebida together).
         category: quickFilter === 'Bebidas' ? 'bebida' : undefined,
       })

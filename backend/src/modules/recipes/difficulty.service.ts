@@ -61,7 +61,7 @@ export const difficultyService = {
    */
   progressionSuggestions(ownerId: string): Recipe[] {
     const completedRecipeIds = new Set(cookHistoryRepository.listByOwner(ownerId).map((e) => e.recipeId));
-    const allRecipes = recipesRepository.list();
+    const allRecipes = recipesRepository.listByOwner(ownerId);
 
     const completedBeginnerCount = allRecipes.filter(
       (r) => completedRecipeIds.has(r.id) && computeSkillLevel(r) === 'Iniciante'

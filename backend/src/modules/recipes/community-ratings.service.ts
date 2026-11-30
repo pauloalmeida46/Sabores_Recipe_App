@@ -16,6 +16,7 @@
  */
 import { recipesRepository } from './recipes.repository';
 import { profileRepository } from '../profile/profile.repository';
+import { socialRepository } from '../social/social.repository';
 import { normalizeText } from '../../utils/normalize';
 
 export interface AnonymizedRater {
@@ -65,9 +66,18 @@ export const communityRatingsService = {
    * `region` set on their profile is still included (ageBand/region simply
    * can't contribute to a similarity match for them on that axis).
    */
-  list(): CommunityRecipeRatings[] {
+  /**
+   * Recipes are private per account now (see recipes.repository.ts's doc
+   * comment) — aggregating across EVERY recipe system-wide would leak the
+   * existence of recipes the requester has no access to (via a recommended-
+   * recipe card on their home screen). Scoped instead to the same visibility
+   * the feed itself grants: the requester's own recipes plus whoever they
+   * follow's. `undefined` (anonymous) sees nothing, same as everywhere else.
+   */
+  list(ownerId?: string): CommunityRecipeRatings[] {
+    const visibleOwnerIds = ownerId ? [ownerId, ...socialRepository.listFollowing(ownerId)] : [];
     const result: CommunityRecipeRatings[] = [];
-    for (const recipe of recipesRepository.list()) {
+    for (const recipe of recipesRepository.listByOwners(visibleOwnerIds)) {
       const ratings = recipe.ratings ?? [];
       if (ratings.length === 0) continue;
       const raters: AnonymizedRater[] = ratings.map((rating) => {

@@ -22,8 +22,33 @@ function aggregateAllergens(
 }
 
 export const recipesRepository = {
-  list(): Recipe[] {
-    return Array.from(store.recipes.values());
+  /**
+   * Recipes are now PRIVATE per account (reverted from the original shared/
+   * public catalog design — a product decision, not something the original
+   * requirements mandated either way, see docs_nao_oficiais/user_stories.md's
+   * own "Pontos de Atenção" section). There is no more unscoped "every
+   * recipe" query: every caller must say whose catalog it means. `ownerId`
+   * is usually the REQUESTER's own id (browsing/searching/suggesting from
+   * your own recipes), but social.service.ts/the public-profile endpoint
+   * legitimately pass ANOTHER account's id on purpose, to show what THAT
+   * account has — the privacy decision belongs to the caller, not here.
+   * `undefined` (anonymous/no session) always yields an empty list.
+   */
+  listByOwner(ownerId: string | undefined): Recipe[] {
+    if (!ownerId) return [];
+    return Array.from(store.recipes.values()).filter((r) => r.createdByUserId === ownerId);
+  },
+
+  /** Looks up specific recipes by id regardless of owner — for referencing a recipe the caller already has legitimate access to (favorites, collections, feed, QR/collection shares), not for browsing/discovery. */
+  listByIds(ids: string[]): Recipe[] {
+    const idSet = new Set(ids);
+    return Array.from(store.recipes.values()).filter((r) => idSet.has(r.id));
+  },
+
+  /** Same idea as `listByOwner`, for the few cases (e.g. community-ratings aggregation) that need "this account's own recipes PLUS whoever it follows" — the same visibility set the feed itself uses. */
+  listByOwners(ownerIds: string[]): Recipe[] {
+    const idSet = new Set(ownerIds);
+    return Array.from(store.recipes.values()).filter((r) => r.createdByUserId && idSet.has(r.createdByUserId));
   },
 
   findById(id: string): Recipe | undefined {

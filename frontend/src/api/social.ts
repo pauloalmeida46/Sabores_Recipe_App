@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPost } from './client';
-import type { Difficulty, PlaceholderGlyph } from './recipes';
+import type { Difficulty, PlaceholderGlyph, RecipeDetail } from './recipes';
 
 /**
  * US-063 (RF109-110) — "Seguir usuários e receber novidades em feed". Local
@@ -11,9 +11,25 @@ import type { Difficulty, PlaceholderGlyph } from './recipes';
 export interface DiscoverableUser {
   id: string;
   name: string;
+  avatarUrl?: string;
   recipeCount: number;
   /** Whether the logged-in account already follows this one. */
   isFollowing: boolean;
+}
+
+/**
+ * Reached by tapping a "Pessoas" row (not the follow button) — view-only.
+ * Recipes are private per account, but this is the one deliberate exception:
+ * browsing who someone is and what they've cooked is how you decide whether
+ * to follow them (see backend social.types.ts's PublicUserProfile).
+ */
+export interface PublicUserProfile {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  recipeCount: number;
+  isFollowing: boolean;
+  recipes: RecipeDetail[];
 }
 
 export interface FeedRecipeCard {
@@ -57,6 +73,10 @@ export interface FeedComment {
 export async function listDiscoverableUsers(): Promise<DiscoverableUser[]> {
   const result = await apiGet<{ users: DiscoverableUser[] }>('/social/users');
   return result.users;
+}
+
+export function getPublicProfile(userId: string): Promise<PublicUserProfile> {
+  return apiGet<PublicUserProfile>(`/social/users/${userId}`);
 }
 
 export function followUser(userId: string): Promise<void> {

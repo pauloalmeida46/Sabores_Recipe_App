@@ -61,6 +61,8 @@ export interface Profile {
   heightCm?: number;
   currentWeightKg?: number;
   goalWeightKg?: number;
+  /** Public-facing profile picture (feed "Pessoas" list, public profile view) — a plain URL, same convention as Recipe.imageUrl. No edit UI yet; only ever set via seed data for the 3 demo accounts. */
+  avatarUrl?: string;
 }
 
 export interface ProfilePatchInput {

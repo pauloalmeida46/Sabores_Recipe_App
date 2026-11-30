@@ -44,6 +44,8 @@ export type RootStackParamList = {
   Feed: undefined;
   /** US-065/066 — "Backup e nuvem": automatic daily backup list/restore + encrypted export/import. */
   Backup: undefined;
+  /** US-063 — read-only view of another account (reached by tapping a "Pessoas" row, not the follow button). */
+  UserProfile: { userId: string };
 };
 
 export type TabParamList = {

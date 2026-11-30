@@ -26,7 +26,7 @@ function findOwnedRecipe(id: string, userId: string): Recipe {
 
 export const recipesService = {
   list(ownerId?: string): RecipeWithSafety[] {
-    return attachSafetyToMany(recipesRepository.list(), ownerId);
+    return attachSafetyToMany(recipesRepository.listByOwner(ownerId), ownerId);
   },
 
   getById(id: string, ownerId?: string): RecipeWithSafety {

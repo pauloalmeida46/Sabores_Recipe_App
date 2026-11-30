@@ -1208,6 +1208,7 @@ export const seedProfile: Profile = {
   id: 'profile-1',
   name: 'Paulo Almeida',
   firstName: 'Paulo',
+  avatarUrl: 'https://static.thenounproject.com/png/194335-200.png',
   restrictions: [
     { id: 'r1', label: 'Doença celíaca', kind: 'allergy', allergenKey: 'glúten', active: true },
     { id: 'r2', label: 'Intolerância à lactose', kind: 'allergy', allergenKey: 'leite', active: false },
@@ -1267,6 +1268,7 @@ export const seedProfileMaria: Profile = {
   id: 'profile-maria',
   name: 'Maria Oliveira',
   firstName: 'Maria',
+  avatarUrl: 'https://marketplace.canva.com/Exbbw/MAHBo0Exbbw/1/tl/canva-ilustra%C3%A7%C3%A3o-do-perfil-de-uma-mulher-MAHBo0Exbbw.png',
   skillLevel: 'Iniciante',
   equipment: [
     { id: 'e1', label: 'Forno', active: false },
@@ -1276,6 +1278,20 @@ export const seedProfileMaria: Profile = {
     { id: 'e5', label: 'Processador', active: true },
     { id: 'e6', label: 'Fogão lento', active: false },
   ],
+};
+
+/**
+ * US-063 — João previously had no seeded profile at all (only his 2 seed
+ * recipes, created lazily by `profileRepository.ensure()` on first real
+ * access). Now that avatars exist, he needs one explicitly — otherwise
+ * `ensure()`'s generic default (no avatarUrl) would apply instead.
+ */
+export const seedProfileJoao: Profile = {
+  ...createDefaultProfile(USER_JOAO_ID),
+  id: 'profile-joao',
+  name: 'João Pereira',
+  firstName: 'João',
+  avatarUrl: 'https://cdn-icons-png.flaticon.com/512/236/236831.png',
 };
 
 export const seedPlanDaysMaria: PlanDay[] = [

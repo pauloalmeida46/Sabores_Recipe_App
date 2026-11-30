@@ -424,7 +424,7 @@ export const shoppinglistService = {
     } else {
       const season = seasonForMonth(monthNum);
       recipeIds = recipesRepository
-        .list()
+        .listByOwner(ownerId)
         .filter((r) => r.season === season)
         .sort((a, b) => b.usageCount - a.usageCount)
         .slice(0, SEASONAL_RECIPE_CUTOFF)

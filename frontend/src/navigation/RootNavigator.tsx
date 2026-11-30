@@ -23,6 +23,7 @@ import { SharedCollectionScreen } from '../screens/SharedCollectionScreen';
 import { ScanRecipeQrScreen } from '../screens/ScanRecipeQrScreen';
 import { FeedScreen } from '../screens/FeedScreen';
 import { BackupScreen } from '../screens/BackupScreen';
+import { UserProfileScreen } from '../screens/UserProfileScreen';
 import { Screen } from '../components';
 import { colors } from '../theme';
 import { useSession } from '../state/SessionContext';
@@ -98,6 +99,7 @@ export function RootNavigator() {
       <Stack.Screen name="ScanRecipeQr" component={ScanRecipeQrScreen} />
       <Stack.Screen name="Feed" component={FeedScreen} />
       <Stack.Screen name="Backup" component={BackupScreen} />
+      <Stack.Screen name="UserProfile" component={UserProfileScreen} />
     </Stack.Navigator>
   );
 }

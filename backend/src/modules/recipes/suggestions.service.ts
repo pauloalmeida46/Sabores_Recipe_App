@@ -114,7 +114,7 @@ export const suggestionsService = {
   list(ownerId: string): SuggestionsResult {
     const pantryItems = pantryRepository.list(ownerId).map((p) => ({ ...p, norm: normalizeText(p.name) }));
 
-    const safeCandidates = attachSafetyToMany(recipesRepository.list(), ownerId).filter(
+    const safeCandidates = attachSafetyToMany(recipesRepository.listByOwner(ownerId), ownerId).filter(
       (r) => r.safety !== 'unsafe'
     );
 

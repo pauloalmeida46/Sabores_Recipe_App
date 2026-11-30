@@ -45,10 +45,10 @@ function ingredientMatchesItemName(ingredientName: string, itemNameNormalized: s
   return new RegExp(`\\b${escapeRegex(shorter)}\\b`).test(longer);
 }
 
-function findRecipeIdsForItemName(itemName: string): string[] {
+function findRecipeIdsForItemName(itemName: string, ownerId: string): string[] {
   const norm = normalizeText(itemName);
   const matches: string[] = [];
-  for (const recipe of recipesRepository.list()) {
+  for (const recipe of recipesRepository.listByOwner(ownerId)) {
     if (recipe.ingredients.some((ingredient) => ingredientMatchesItemName(ingredient.name, norm))) {
       matches.push(recipe.id);
       if (matches.length >= MAX_SUGGESTED_RECIPES) break;
@@ -92,7 +92,7 @@ export const pantryInsightsService = {
         daysUntilExpiry,
         expired: daysUntilExpiry < 0,
         alreadyLogged: logged.has(item.id),
-        suggestedRecipeIds: findRecipeIdsForItemName(item.name),
+        suggestedRecipeIds: findRecipeIdsForItemName(item.name, ownerId),
       }))
       .sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry);
 

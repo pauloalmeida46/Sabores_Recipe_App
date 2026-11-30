@@ -30,7 +30,10 @@ function ensureId(item: RecipeIngredient): RecipeIngredient {
 export const duplicateService = {
   check(draft: DuplicateCheckDraft, ownerId?: string): { candidates: DuplicateCandidate[] } {
     const draftIngredientNames = draft.ingredients.map((i) => i.name);
-    const candidates: DuplicateCandidate[] = recipesRepository.list().map((recipe) => {
+    // Recipes are private per account — only check against the account's OWN
+    // recipes; someone else's private recipe looking similar isn't this
+    // account's business (and anonymous requests have nothing to compare against).
+    const candidates: DuplicateCandidate[] = recipesRepository.listByOwner(ownerId).map((recipe) => {
       const titleScore = titleSimilarity(draft.title, recipe.title);
       const ingredientScore = jaccardSimilarity(
         draftIngredientNames,

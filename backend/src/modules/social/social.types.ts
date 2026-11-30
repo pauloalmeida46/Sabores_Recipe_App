@@ -1,4 +1,4 @@
-import type { Difficulty, PlaceholderGlyph } from '../recipes/recipes.types';
+import type { Difficulty, PlaceholderGlyph, RecipeWithSafety } from '../recipes/recipes.types';
 
 /**
  * US-063 (RF109-110) — "Seguir usuários e receber novidades em feed".
@@ -32,9 +32,27 @@ export interface FeedCommentView {
 export interface DiscoverableUser {
   id: string;
   name: string;
+  avatarUrl?: string;
   recipeCount: number;
   /** Whether the REQUESTING account already follows this one. */
   isFollowing: boolean;
+}
+
+/**
+ * A read-only view of ANOTHER account's public profile — reached by tapping
+ * a row in "Pessoas" (not by following; following is a separate explicit
+ * button). Recipes are private per account (see recipes.repository.ts's doc
+ * comment), but this is the one deliberate exception: browsing WHO someone
+ * is and WHAT they've cooked, by their own id, is how you decide whether to
+ * follow them in the first place — not a general search/discovery leak.
+ */
+export interface PublicUserProfile {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  recipeCount: number;
+  isFollowing: boolean;
+  recipes: RecipeWithSafety[];
 }
 
 /** One recipe card in the feed timeline, joined with author/like/comment info. */

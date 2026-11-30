@@ -45,6 +45,8 @@ export interface Profile {
   equipment: EquipmentItem[];
   preferences: ProfilePreferences;
   dailyGoals: DailyGoals;
+  /** Public-facing profile picture (feed "Pessoas" list, public profile view) — no edit UI yet, only ever set via seed data for the 3 demo accounts. */
+  avatarUrl?: string;
   /** US-051 — optional, only used as input to the local social-recommendation similarity heuristic (see utils/socialRecommendations.ts). */
   age?: number;
   region?: string;

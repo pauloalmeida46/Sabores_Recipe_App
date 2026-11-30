@@ -8,6 +8,8 @@ export const socialRouter = Router();
 
 // Discovery — other accounts to follow (also reused as the empty-feed suggestion list, see social.service.ts#getFeed).
 socialRouter.get('/users', requireAuth, socialController.listUsers);
+// Tapping a "Pessoas" row (not the follow button) — view-only, doesn't follow.
+socialRouter.get('/users/:id', requireAuth, socialController.getPublicProfile);
 
 socialRouter.post('/follow/:userId', requireAuth, socialController.follow);
 socialRouter.delete('/follow/:userId', requireAuth, socialController.unfollow);

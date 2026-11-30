@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,7 @@ import { Screen, Button, IconCircleButton } from '../components';
 import { colors, radii, spacing, typography } from '../theme';
 import { TabScreenProps } from '../navigation/types';
 import { useSession } from '../state/SessionContext';
+import { resolveImageUrl } from '../api/config';
 import {
   getProfile,
   patchProfile,
@@ -176,8 +178,16 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
         {!loading && !error && profile && (
           <>
             <View style={styles.headerRow}>
-              <IconCircleButton size={64}>
-                <Feather name="user" size={26} color={colors.ink} />
+              <IconCircleButton size={64} style={styles.avatarClip}>
+                {profile.avatarUrl ? (
+                  <Image
+                    source={{ uri: resolveImageUrl(profile.avatarUrl) }}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Feather name="user" size={26} color={colors.ink} />
+                )}
               </IconCircleButton>
               <View style={styles.headerText}>
                 <Text style={typography.cardTitle}>{profile.name}</Text>
@@ -421,6 +431,8 @@ const styles = StyleSheet.create({
   },
   headerText: { marginLeft: spacing.l },
   editLink: { fontSize: 13, color: colors.textSecondary, marginTop: 4 },
+  avatarClip: { overflow: 'hidden' },
+  avatarImage: { width: 64, height: 64 },
   sectionLabel: {
     fontSize: 12,
     letterSpacing: 1,

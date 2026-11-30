@@ -245,7 +245,7 @@ export function fillWeekGreedily(
 
 export const planGenerateService = {
   generate(ownerId: string): PlanGenerateResult {
-    const safeCandidates: RecipeWithSafety[] = attachSafetyToMany(recipesRepository.list(), ownerId).filter(
+    const safeCandidates: RecipeWithSafety[] = attachSafetyToMany(recipesRepository.listByOwner(ownerId), ownerId).filter(
       (r) => r.safety !== 'unsafe'
     );
     const { week, unfilledSlots, slotsFilledSoFar } = fillWeekGreedily(ownerId, safeCandidates);

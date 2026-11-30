@@ -10,6 +10,7 @@ import { getSuggestions, getCommunityRatings, listRecipes, RecipeDetail, RecipeS
 import { getPantrySummary, PantrySummary } from '../api/pantry';
 import { getProfile } from '../api/profile';
 import { normalize } from '../utils/allergens';
+import { useSession } from '../state/SessionContext';
 import {
   computeSocialRecommendations,
   deriveMyAgeBand,
@@ -71,7 +72,16 @@ interface EmptyState {
   fallback: RecipeSuggestion[];
 }
 
+/** Was hardcoded to literally "Boa noite" before — now a real time-of-day greeting. */
+function greetingForHour(hour: number): string {
+  if (hour < 5) return 'Boa noite';
+  if (hour < 12) return 'Bom dia';
+  if (hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
 export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
+  const { user } = useSession();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<RecipeSuggestion[]>([]);
@@ -164,8 +174,8 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
           <View>
-            <Text style={typography.eyebrow}>Boa noite</Text>
-            <Text style={typography.screenTitle}>Paulo</Text>
+            <Text style={typography.eyebrow}>{greetingForHour(new Date().getHours())}</Text>
+            <Text style={typography.screenTitle}>{user?.name?.split(' ')[0] ?? ''}</Text>
           </View>
           <IconCircleButton size={48} onPress={() => navigation.navigate('Profile')}>
             <Feather name="user" size={20} color={colors.ink} />

@@ -169,7 +169,11 @@ export interface SearchResult {
 export const searchService = {
   search(params: SearchParams, ownerId?: string): SearchResult {
     const filters = buildFilters(params, ownerId);
-    const all = recipesRepository.list();
+    // Recipes are private per account — search/browse only ever covers the
+    // requester's own catalog now (the `mine` filter above is effectively
+    // always true and kept only for frontend backward-compat, not removed
+    // to avoid an unrelated API-shape change).
+    const all = recipesRepository.listByOwner(ownerId);
     const matches = all.filter((r) => filters.every((f) => f.predicate(r)));
 
     if (matches.length > 0) {

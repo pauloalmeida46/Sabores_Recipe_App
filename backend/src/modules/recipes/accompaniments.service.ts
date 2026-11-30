@@ -49,8 +49,12 @@ export const accompanimentsService = {
     const main = recipesRepository.findById(recipeId);
     if (!main || (main.course ?? 'principal') !== 'principal') return [];
 
+    // Recipes are private per account — "other dishes that pair well" only
+    // makes sense among the SAME cook's other recipes (not the viewer's own,
+    // which may have nothing to do with this one), so this scopes to the
+    // main recipe's owner, independent of who's actually viewing it.
     const candidates = recipesRepository
-      .list()
+      .listByOwner(main.createdByUserId ?? undefined)
       .filter((r) => r.id !== recipeId && (r.course ?? 'principal') !== 'principal');
     const safeCandidates = attachSafetyToMany(candidates, ownerId).filter((r) => r.safety !== 'unsafe');
 

@@ -14,6 +14,10 @@ export const socialController = {
     res.json({ users: socialService.listDiscoverableUsers(req.userId!) });
   },
 
+  getPublicProfile(req: Request, res: Response) {
+    res.json(socialService.getPublicProfile(req.userId!, req.params.id));
+  },
+
   follow(req: Request, res: Response) {
     socialService.follow(req.userId!, req.params.userId);
     res.status(204).send();

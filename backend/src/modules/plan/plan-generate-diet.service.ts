@@ -151,7 +151,7 @@ function buildSuggestions(week: PlanWeek, nutrient: BalanceNutrient, signedDevia
 export const planGenerateDietService = {
   generate(ownerId: string): PlanGenerateDietResult {
     const favoriteIds = new Set(favoritesRepository.list(ownerId));
-    const favoriteRecipes = recipesRepository.list().filter((r) => favoriteIds.has(r.id));
+    const favoriteRecipes = recipesRepository.listByIds(Array.from(favoriteIds));
     const safeFavorites: RecipeWithSafety[] = attachSafetyToMany(favoriteRecipes, ownerId).filter(
       (r) => r.safety !== 'unsafe'
     );

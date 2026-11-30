@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
@@ -366,89 +366,100 @@ export function GuidedCookingScreen({ navigation, route }: RootScreenProps<'Guid
         <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
       </View>
 
-      <View style={styles.toggleRow}>
-        <Pressable
-          onPress={() => setAudioMode((v) => !v)}
-          style={[styles.toggle, audioMode && styles.toggleActive]}
-        >
-          <Feather name="mic" size={14} color={audioMode ? colors.kitchenBg : colors.kitchenText} />
-          <Text style={[styles.toggleLabel, audioMode && styles.toggleLabelActive]}>Modo áudio</Text>
-        </Pressable>
-        <Pressable
-          onPress={handleToggleMessyKitchen}
-          style={[styles.toggle, messyKitchen && styles.toggleActive]}
-        >
-          <Feather name="menu" size={14} color={messyKitchen ? colors.kitchenBg : colors.kitchenText} />
-          <Text style={[styles.toggleLabel, messyKitchen && styles.toggleLabelActive]}>
-            Cozinha suja
-          </Text>
-        </Pressable>
-      </View>
-
-      {audioMode && (
-        <Pressable style={styles.voiceCommandButton} onPress={() => setVoiceModalVisible(true)}>
-          <Feather name="mic" size={13} color={colors.kitchenTextSoft} />
-          <Text style={styles.voiceCommandButtonText}>Comandos por voz (simulação)</Text>
-        </Pressable>
-      )}
-
-      {showSafetyBanner && (
-        <View style={styles.safetyBanner}>
-          <Feather name="alert-triangle" size={18} color={colors.kitchenText} />
-          <Text style={styles.safetyBannerText}>{step.safetyTip!.text}</Text>
-          <View style={styles.safetyBannerActions}>
-            <Pressable onPress={handleDismissSafetyTip} hitSlop={8} style={styles.safetyBannerDismiss}>
-              <Feather name="x" size={16} color={colors.kitchenTextSoft} />
-            </Pressable>
-            <Pressable
-              onPress={handleConfirmSafetyTip}
-              disabled={ackingTip}
-              style={styles.safetyBannerConfirm}
-            >
-              <Text style={styles.safetyBannerConfirmText}>{ackingTip ? '...' : 'Confirmar'}</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-
-      <View style={styles.center}>
-        <View style={styles.recipePill}>
-          <Text style={styles.recipePillText}>{title.split(' com ')[0]}</Text>
-        </View>
-
-        {/* `step.imageUrl` is a manually-set STATIC example photo (never AI-generated) —
-            only set on a handful of steps to demonstrate what a real generated image would
-            look like there; falls back to the honest icon placeholder otherwise. */}
-        {step.imageUrl ? (
-          <Image
-            source={{ uri: resolveImageUrl(step.imageUrl) }}
-            style={[styles.illustration, styles.stepPhoto]}
-            resizeMode="cover"
-          />
-        ) : (
-          !recipeImageUrl && <StepIllustration stepText={step.text} dark style={styles.illustration} />
-        )}
-
-        <Text style={styles.instruction}>{step.text}</Text>
-        {/* US-055 — note from the selected variant's stepOverrides, if any. */}
-        {!!step.variantNote && <Text style={styles.variantNote}>{step.variantNote}</Text>}
-
-        {step.timerSec ? (
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.toggleRow}>
           <Pressable
-            style={styles.timerCircle}
-            onPress={() => currentTimer && toggleTimer(currentTimer)}
+            onPress={() => setAudioMode((v) => !v)}
+            style={[styles.toggle, audioMode && styles.toggleActive]}
           >
-            <Text style={styles.timerValue}>
-              {formatTime(currentTimer ? currentTimer.remainingSec : step.timerSec)}
-            </Text>
-            {currentTimer?.status === 'paused' && <Text style={styles.timerPaused}>PAUSADO — toque para retomar</Text>}
+            <Feather name="mic" size={14} color={audioMode ? colors.kitchenBg : colors.kitchenText} />
+            <Text style={[styles.toggleLabel, audioMode && styles.toggleLabelActive]}>Modo áudio</Text>
           </Pressable>
-        ) : (
-          <View style={styles.noTimer}>
-            <Feather name="check-circle" size={32} color={colors.kitchenTextSoft} />
+          <Pressable
+            onPress={handleToggleMessyKitchen}
+            style={[styles.toggle, messyKitchen && styles.toggleActive]}
+          >
+            <Feather name="menu" size={14} color={messyKitchen ? colors.kitchenBg : colors.kitchenText} />
+            <Text style={[styles.toggleLabel, messyKitchen && styles.toggleLabelActive]}>
+              Cozinha suja
+            </Text>
+          </Pressable>
+        </View>
+
+        {audioMode && (
+          <Pressable style={styles.voiceCommandButton} onPress={() => setVoiceModalVisible(true)}>
+            <Feather name="mic" size={13} color={colors.kitchenTextSoft} />
+            <Text style={styles.voiceCommandButtonText}>Comandos por voz (simulação)</Text>
+          </Pressable>
+        )}
+
+        {showSafetyBanner && (
+          <View style={styles.safetyBanner}>
+            <Feather name="alert-triangle" size={18} color={colors.kitchenText} />
+            <Text style={styles.safetyBannerText}>{step.safetyTip!.text}</Text>
+            <View style={styles.safetyBannerActions}>
+              <Pressable onPress={handleDismissSafetyTip} hitSlop={8} style={styles.safetyBannerDismiss}>
+                <Feather name="x" size={16} color={colors.kitchenTextSoft} />
+              </Pressable>
+              <Pressable
+                onPress={handleConfirmSafetyTip}
+                disabled={ackingTip}
+                style={styles.safetyBannerConfirm}
+              >
+                <Text style={styles.safetyBannerConfirmText}>{ackingTip ? '...' : 'Confirmar'}</Text>
+              </Pressable>
+            </View>
           </View>
         )}
-      </View>
+
+        <View style={styles.center}>
+          <View style={styles.recipePill}>
+            <Text style={styles.recipePillText} numberOfLines={1}>
+              {title.split(' com ')[0]}
+            </Text>
+          </View>
+
+          {/* `step.imageUrl` is a manually-set STATIC example photo (never AI-generated) —
+              only set on a handful of steps to demonstrate what a real generated image would
+              look like there; falls back to the honest icon placeholder otherwise. Always
+              rendered at the same fixed STEP_PHOTO_SIZE box (see styles.stepPhoto) regardless
+              of the source image's own dimensions — `resizeMode="cover"` crops to fit without
+              distorting, so every step photo reads at one consistent, predictable size. */}
+          {step.imageUrl ? (
+            <Image
+              source={{ uri: resolveImageUrl(step.imageUrl) }}
+              style={[styles.illustration, styles.stepPhoto]}
+              resizeMode="cover"
+            />
+          ) : (
+            !recipeImageUrl && <StepIllustration stepText={step.text} dark style={styles.illustration} />
+          )}
+
+          <Text style={styles.instruction}>{step.text}</Text>
+          {/* US-055 — note from the selected variant's stepOverrides, if any. */}
+          {!!step.variantNote && <Text style={styles.variantNote}>{step.variantNote}</Text>}
+
+          {step.timerSec ? (
+            <Pressable
+              style={styles.timerCircle}
+              onPress={() => currentTimer && toggleTimer(currentTimer)}
+            >
+              <Text style={styles.timerValue}>
+                {formatTime(currentTimer ? currentTimer.remainingSec : step.timerSec)}
+              </Text>
+              {currentTimer?.status === 'paused' && <Text style={styles.timerPaused}>PAUSADO — toque para retomar</Text>}
+            </Pressable>
+          ) : (
+            <View style={styles.noTimer}>
+              <Feather name="check-circle" size={32} color={colors.kitchenTextSoft} />
+            </View>
+          )}
+        </View>
+      </ScrollView>
 
       <View style={styles.footer}>
         <Pressable
@@ -558,7 +569,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s,
   },
   safetyBannerConfirmText: { color: colors.kitchenBg, fontSize: 13, fontWeight: '600' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // The whole toggleRow→footer-adjacent content used to live directly in a
+  // `flex: 1, justifyContent: 'center'` View with NO scroll container — fine
+  // as long as everything fit on screen, but a real step photo (a fixed,
+  // non-trivial height) could push total content past the screen's height,
+  // and with no ScrollView that overflow doesn't scroll, it just visually
+  // spills over the toggle row above and the footer buttons below (a real
+  // bug a tester hit). `scroll`/`scrollContent` fix that generally — any
+  // step's content, long text included, now scrolls instead of overlapping.
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingBottom: spacing.l },
+  center: { alignItems: 'center' },
   recipePill: {
     borderWidth: 1,
     borderColor: 'rgba(245,242,233,0.3)',

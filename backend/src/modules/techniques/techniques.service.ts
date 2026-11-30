@@ -25,7 +25,7 @@ export const techniquesService = {
     if (!technique) {
       throw AppError.notFound(`Técnica "${id}" não encontrada.`);
     }
-    const recipes = recipesRepository.list().filter((r) => r.techniques.includes(technique.id));
+    const recipes = recipesRepository.listByOwner(ownerId).filter((r) => r.techniques.includes(technique.id));
     return {
       ...technique,
       recipeIds: recipes.map((r) => r.id),
