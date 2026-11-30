@@ -32,6 +32,8 @@ export interface RecipeStep {
   timerSec?: number;
   stationLabel?: string;
   ingredientRefs: string[];
+  /** Per-step photo — STATIC, manually-set example image (never AI-generated); set on a handful of steps only. See GuidedCookingScreen.tsx on the frontend. */
+  imageUrl?: string | null;
 }
 
 export type PerceivedDifficulty = 'Mais fácil' | 'Como esperado' | 'Mais difícil';
@@ -157,8 +159,6 @@ export interface RecipeWithSafety extends Omit<Recipe, 'ratings'> {
   usageContext?: { lastServings?: number; lastSubstitutions: RecipeUsageContext['lastSubstitutions'] } | null;
   /** US-050 — computed fresh on every read from objective recipe data, never stored (see difficulty.service.ts). */
   skillLevel: SkillLevel;
-  /** Which illustrated cover-art bucket to show when `imageUrl` is empty — computed fresh on every read (see cover.service.ts). Never stored. */
-  coverBucket: string;
 }
 
 export interface RecipeDraftPayload {

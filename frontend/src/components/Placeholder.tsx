@@ -10,16 +10,8 @@ interface PlaceholderProps {
   style?: ViewStyle;
   rounded?: boolean;
   size?: number;
-  /** Recipe photo; when set it fills the box instead of the glyph/cover. */
+  /** Recipe photo; when set it fills the box instead of the glyph. */
   imageUrl?: string | null;
-  /**
-   * Illustrated cover-art bucket (see backend's cover.service.ts) shown when
-   * `imageUrl` is empty — an honest ILLUSTRATION (solid color + cuisine
-   * name), not a real photo (there's no legitimate way to source licensed
-   * stock photography here), but far less "empty" than the bare glyph icon.
-   * The glyph remains the final fallback for the rare case this is missing.
-   */
-  coverBucket?: string;
 }
 
 const GLYPHS: Record<PlaceholderGlyph, React.ReactNode> = {
@@ -29,8 +21,8 @@ const GLYPHS: Record<PlaceholderGlyph, React.ReactNode> = {
   plus: <Feather name="plus" size={26} color={colors.textTertiary} />,
 };
 
-export function Placeholder({ glyph = 'fork', style, rounded = false, size, imageUrl, coverBucket }: PlaceholderProps) {
-  const uri = resolveImageUrl(imageUrl) ?? (coverBucket ? resolveImageUrl(`/api/recipe-covers/${coverBucket}`) : undefined);
+export function Placeholder({ glyph = 'fork', style, rounded = false, size, imageUrl }: PlaceholderProps) {
+  const uri = resolveImageUrl(imageUrl);
   return (
     <View
       style={[

@@ -13,7 +13,7 @@ interface RecipeMiniCardProps {
 export function RecipeMiniCard({ recipe, onPress }: RecipeMiniCardProps) {
   return (
     <Pressable onPress={onPress} style={styles.card}>
-      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.image} />
+      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.image} />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>
           {recipe.title}

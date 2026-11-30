@@ -266,7 +266,7 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
         style={styles.pickerRow}
         onPress={() => pickerMeal && assignMeal(pickerMeal, recipe.id)}
       >
-        <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.pickerThumb} />
+        <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.pickerThumb} />
         <View style={styles.mealInfo}>
           <Text style={styles.mealTitle} numberOfLines={1}>
             {recipe.title}
@@ -422,7 +422,7 @@ export function PlanScreen({ navigation }: TabScreenProps<'Plan'>) {
                       : navigation.navigate('RecipeDetail', { recipeId: recipe.id })
                   }
                 >
-                  <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.mealThumb} />
+                  <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.mealThumb} />
                   <View style={styles.mealInfo}>
                     <Text style={styles.mealTitle}>{recipe.title}</Text>
                     <Text style={styles.mealMeta}>

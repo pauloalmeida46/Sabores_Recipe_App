@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
@@ -7,6 +7,7 @@ import { colors, radii, spacing, typography } from '../theme';
 import { RootScreenProps } from '../navigation/types';
 import { ackSafetyTip, completeStep, getCookingSession, trackUse, RecipeDetailStep } from '../api/recipes';
 import { applyTimerAction, createTimer, getTimers, TimerWithRemaining } from '../api/timers';
+import { resolveImageUrl } from '../api/config';
 import { StepIllustration } from '../components';
 
 function formatTime(totalSeconds: number) {
@@ -415,7 +416,18 @@ export function GuidedCookingScreen({ navigation, route }: RootScreenProps<'Guid
           <Text style={styles.recipePillText}>{title.split(' com ')[0]}</Text>
         </View>
 
-        {!recipeImageUrl && <StepIllustration stepText={step.text} dark style={styles.illustration} />}
+        {/* `step.imageUrl` is a manually-set STATIC example photo (never AI-generated) —
+            only set on a handful of steps to demonstrate what a real generated image would
+            look like there; falls back to the honest icon placeholder otherwise. */}
+        {step.imageUrl ? (
+          <Image
+            source={{ uri: resolveImageUrl(step.imageUrl) }}
+            style={[styles.illustration, styles.stepPhoto]}
+            resizeMode="cover"
+          />
+        ) : (
+          !recipeImageUrl && <StepIllustration stepText={step.text} dark style={styles.illustration} />
+        )}
 
         <Text style={styles.instruction}>{step.text}</Text>
         {/* US-055 — note from the selected variant's stepOverrides, if any. */}
@@ -557,6 +569,7 @@ const styles = StyleSheet.create({
   },
   recipePillText: { fontSize: 13, color: colors.kitchenTextSoft },
   illustration: { marginBottom: spacing.xl, width: '100%' },
+  stepPhoto: { height: 220, borderRadius: radii.m },
   variantNote: {
     fontSize: 13,
     color: colors.kitchenTextSoft,

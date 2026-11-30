@@ -320,7 +320,7 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
                   .filter((r) => !detail.occasion.recipeIds.includes(r.id))
                   .map((recipe) => (
                     <View key={recipe.id} style={styles.pickerRow}>
-                      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.pickerThumb} />
+                      <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.pickerThumb} />
                       <View style={styles.pickerInfo}>
                         <SelectableRow
                           label={recipe.title}
@@ -439,7 +439,7 @@ export function OccasionPlanScreen({ navigation, route }: RootScreenProps<'Occas
         ) : (
           recipes.map((recipe) => (
             <View key={recipe.id} style={styles.pickerRow}>
-              <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.pickerThumb} />
+              <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.pickerThumb} />
               <View style={styles.pickerInfo}>
                 <SelectableRow
                   label={recipe.title}

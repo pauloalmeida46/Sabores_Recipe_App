@@ -6,12 +6,12 @@ import { store } from './db/store';
 import { authRouter } from './modules/auth/auth.routes';
 import { pantryRouter } from './modules/pantry/pantry.routes';
 import { recipesRouter } from './modules/recipes/recipes.routes';
-import { coverRouter } from './modules/recipes/cover.routes';
 import { conversionsRouter } from './modules/conversions/conversions.routes';
 import { substitutionsRouter } from './modules/substitutions/substitutions.routes';
 import { profileRouter } from './modules/profile/profile.routes';
 import { planRouter } from './modules/plan/plan.routes';
 import { timersRouter } from './modules/timers/timers.routes';
+import path from 'node:path';
 import { uploadsRouter } from './modules/uploads/uploads.routes';
 import { UPLOADS_DIR, UPLOADS_PUBLIC_PREFIX } from './modules/uploads/uploads.service';
 import { techniquesRouter } from './modules/techniques/techniques.routes';
@@ -66,7 +66,6 @@ app.get('/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/pantry', pantryRouter);
 app.use('/api/recipes', recipesRouter);
-app.use('/api/recipe-covers', coverRouter);
 app.use('/api/conversions', conversionsRouter);
 app.use('/api/ingredients', substitutionsRouter);
 app.use('/api/profile', profileRouter);
@@ -84,6 +83,13 @@ app.use('/api/assistant', assistantRouter);
 
 // Recipe photos uploaded via POST /api/uploads/images.
 app.use(UPLOADS_PUBLIC_PREFIX, express.static(UPLOADS_DIR));
+
+// Real recipe photos supplied by the team and committed to the repo (NOT the
+// ephemeral data/uploads above) — e.g. assets/recipe-photos/risoto-cogumelos.jpg,
+// named after the recipe's own id, wired up as that recipe's imageUrl in
+// seed-data.ts. Being part of the repo, these survive every Render redeploy,
+// unlike anything written to data/ at runtime.
+app.use('/recipe-photos', express.static(path.join(__dirname, '..', 'assets', 'recipe-photos')));
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -28,8 +28,6 @@ export interface Recipe {
   cuisine: string;
   glyph: PlaceholderGlyph;
   imageUrl?: string | null;
-  /** Illustrated cover-art bucket shown when `imageUrl` is empty — see components/Placeholder.tsx. */
-  coverBucket?: string;
   /** Contains something the viewer can't eat — cards show the "Intolerante" status. */
   unsafe?: boolean;
   durationMin: number;

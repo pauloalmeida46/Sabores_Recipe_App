@@ -110,6 +110,7 @@ type SeedRecipe = Omit<Recipe, 'techniques'>;
 const risoto: SeedRecipe = {
   id: 'risoto-cogumelos',
   title: 'Risoto de Cogumelos com Ervas Frescas',
+  imageUrl: 'https://madebychoices.pt/wp-content/uploads/2021/10/risoto-de-cogumelos.jpg',
   cuisine: 'Cozinha Italiana',
   glyph: 'fork',
   difficulty: 'Intermediário',
@@ -193,6 +194,7 @@ const risoto: SeedRecipe = {
 const sopa: SeedRecipe = {
   id: 'sopa-abobora-assada',
   title: 'Sopa de Abóbora Assada',
+  imageUrl: 'https://i.panelinha.com.br/i1/bk-4508-cp2022-12-08-0882.webp',
   cuisine: 'Cozinha Caseira',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -262,6 +264,7 @@ const sopa: SeedRecipe = {
 const caprese: SeedRecipe = {
   id: 'salada-caprese-rapida',
   title: 'Salada Caprese Rápida',
+  imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQ3X7vqIqXSXFvLvV0YCZXOocz2w20TBkRZpp0ZPSw9Q5B4D6Awr-yBjmh&s=10',
   cuisine: 'Cozinha Italiana',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -319,6 +322,7 @@ const caprese: SeedRecipe = {
 const frango: SeedRecipe = {
   id: 'frango-grelhado-legumes',
   title: 'Frango Grelhado com Legumes Salteados',
+  imageUrl: 'https://www.receitasnestle.com.br/sites/default/files/srh_recipes/250c0cb57331d77f4dc2000006335365.png',
   cuisine: 'Cozinha Contemporânea',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -390,6 +394,7 @@ const frango: SeedRecipe = {
 const feijoada: SeedRecipe = {
   id: 'feijoada-simplificada-pressao',
   title: 'Feijoada Simplificada na Panela de Pressão',
+  imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLKre-1TPVUpB1bSb5eO_Pa1uJjClxqClnqP3X3D5CIA&s=10',
   cuisine: 'Cozinha Brasileira',
   glyph: 'fork',
   difficulty: 'Intermediário',
@@ -464,6 +469,7 @@ const feijoada: SeedRecipe = {
 const bolo: SeedRecipe = {
   id: 'bolo-cenoura-chocolate',
   title: 'Bolo de Cenoura com Cobertura de Chocolate',
+  imageUrl: 'https://guiadacozinha.com.br/wp-content/uploads/2019/10/bolo-cenoura-chocolate.jpg',
   cuisine: 'Confeitaria',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -534,6 +540,7 @@ const bolo: SeedRecipe = {
 const bananasFlambadas: SeedRecipe = {
   id: 'bananas-flambadas-rum',
   title: 'Bananas Flambadas com Rum e Sorvete',
+  imageUrl: 'https://blogdaceliarossetti.wordpress.com/wp-content/uploads/2016/03/banana-flambada-com-sorvete-de-creme.jpg?w=640',
   cuisine: 'Sobremesas',
   glyph: 'fork',
   difficulty: 'Intermediário',
@@ -595,6 +602,7 @@ const bananasFlambadas: SeedRecipe = {
 const ovosEscalfados: SeedRecipe = {
   id: 'ovos-escalfados-torrada-abacate',
   title: 'Ovos Escalfados sobre Torrada de Abacate',
+  imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5AR1lRm7EH_boTqzoxchbYQ0w3Dk-l6j9ccOfKMEiA49ocvuMx2K9CcI&s=10',
   cuisine: 'Cozinha Caseira',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -661,6 +669,7 @@ const ovosEscalfados: SeedRecipe = {
 const farofaSimples: SeedRecipe = {
   id: 'farofa-simples',
   title: 'Farofa Simples com Cebola',
+  imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyvKy5M2lPgP2M9Px5M5Ue6pMAcFb4z0CKqhlvrrDE3nEtkYx3avtnvnrY&s=10',
   cuisine: 'Cozinha Brasileira',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -716,6 +725,74 @@ const farofaSimples: SeedRecipe = {
   updatedAt: now,
 };
 
+const miojoNissin: SeedRecipe = {
+  id: 'miojo-nissin',
+  title: 'Miojo Nissin',
+  imageUrl: 'https://patiogourmet.vtexassets.com/arquivos/ids/240774/3528-1794601217979.jpg.jpg?v=639301980308830000',
+  cuisine: 'Cozinha Caseira',
+  glyph: 'fork',
+  difficulty: 'Fácil',
+  servings: 1,
+  prepTimeMin: 1,
+  cookTimeMin: 4,
+  totalTimeMin: 5,
+  durationMin: 5,
+  safeForRestrictions: true,
+  pantryHave: 0,
+  pantryTotal: 4,
+  calories: 380,
+  costPerServing: 3,
+  tags: [],
+  dietTags: [],
+  allergens: ['glúten', 'ovo'],
+  ingredientInfoComplete: true,
+  equipmentNeeded: [],
+  season: undefined,
+  course: 'principal',
+  usageCount: 0,
+  lastUsedAt: now,
+  ingredients: [
+    ing('miojo-nissin', 1, 'macarrão instantâneo Nissin (sabor à sua escolha)', 1, 'pacote', {
+      isKeyIngredient: true,
+      allergens: ['glúten'],
+    }),
+    ing('miojo-nissin', 2, 'água', 300, 'ml'),
+    ing('miojo-nissin', 3, 'ovo', 1, 'unid', { allergens: ['ovo'], note: 'opcional' }),
+    ing('miojo-nissin', 4, 'cheiro-verde', 1, 'a gosto', { scalingRule: 'fixed' }),
+  ],
+  steps: [
+    step('miojo-nissin', 1, 'Ferva a água em uma panela pequena.', [2], {
+      timerSec: 180,
+      imageUrl: 'https://www.wikihow.com/images_en/thumb/f/f6/Boil-Water-Step-5-Version-9.jpg/550px-nowatermark-Boil-Water-Step-5-Version-9.jpg',
+    }),
+    step('miojo-nissin', 2, 'Quando ferver, adicione o macarrão e cozinhe por cerca de 3 minutos, mexendo de vez em quando.', [1], {
+      timerSec: 180,
+      imageUrl: 'https://www.mulher.com.br/wp-content/uploads/migration/miojo-agua-panela-0519-1400x800.jpg',
+    }),
+    step('miojo-nissin', 3, 'Quebre o ovo na panela e deixe cozinhar junto por mais 1 minuto.', [3], {
+      timerSec: 60,
+      imageUrl: 'https://i.ytimg.com/vi/TxWtHM8sn5g/maxresdefault.jpg',
+    }),
+    step('miojo-nissin', 4, 'Desligue o fogo e misture bem o tempero que vem no pacote.', [1], {
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQg-SKgtK4dEKrzxXmbEpfFa9268ISkvLdN7h4r1tSJo1rY1dAPp57cZSwE&s=10',
+    }),
+    step('miojo-nissin', 5, 'Finalize com cheiro-verde picado e sirva imediatamente.', [4], {
+      imageUrl: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi4djJTm3OYEMH1FOcR0A9N78jhgoErnxfAumBTFFXdoa95uAtMZoJe2NPFcMvhKHpFGqaiJ7J1gJdE300Jkva0fwKGlvBSX2hAs8iLGvWXCTKM706LqdiesgpbZUQcferkr0MWKFvZYRs/s1600/DSCN3991.JPG',
+    }),
+  ],
+  nutrition: [
+    { label: 'Proteínas', value: 9, goal: 30, unit: 'g' },
+    { label: 'Carboidratos', value: 52, goal: 90, unit: 'g' },
+    { label: 'Gorduras', value: 15, goal: 25, unit: 'g' },
+    { label: 'Fibras', value: 2, goal: 8, unit: 'g' },
+    { label: 'Sódio', value: 1800, goal: 800, unit: 'mg' },
+    { label: 'Açúcar', value: 1, goal: 25, unit: 'g' },
+  ],
+  createdByUserId: DEMO_USER_ID,
+  createdAt: now,
+  updatedAt: now,
+};
+
 // ---------------------------------------------------------------------------
 // US-063 — recipes owned by the two extra seed accounts (Maria/João), so the
 // follow/feed feature has real, non-demo-user content to show. Spread across
@@ -726,6 +803,7 @@ const farofaSimples: SeedRecipe = {
 const tapioca: SeedRecipe = {
   id: 'tapioca-recheada-queijo-tomate',
   title: 'Tapioca Recheada com Queijo e Tomate',
+  imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRVXFR10hwt2HFi-WclI6EnR7a7YJxC-M-bo0UtUJ-1l5unyDoZttjc53U&s=10',
   cuisine: 'Cozinha Brasileira',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -775,6 +853,7 @@ const tapioca: SeedRecipe = {
 const panquecaAveia: SeedRecipe = {
   id: 'panqueca-de-aveia-banana',
   title: 'Panqueca de Aveia e Banana',
+  imageUrl: 'https://static.itdg.com.br/images/1200-630/53e47bf452300d58b8e741ae370eae4f/365870-original.jpg',
   cuisine: 'Cozinha Caseira',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -824,6 +903,7 @@ const panquecaAveia: SeedRecipe = {
 const salmaoMostardaMel: SeedRecipe = {
   id: 'salmao-grelhado-mostarda-mel',
   title: 'Salmão Grelhado com Molho de Mostarda e Mel',
+  imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2X6fmWROxnhndsRreg8bvgHFcZdPuQ0YgWV9PPzWPD1Jk_hCYLuS8pPk&s=10',
   cuisine: 'Cozinha Contemporânea',
   glyph: 'fork',
   difficulty: 'Intermediário',
@@ -875,6 +955,7 @@ const salmaoMostardaMel: SeedRecipe = {
 const wrapFrango: SeedRecipe = {
   id: 'wrap-frango-salada',
   title: 'Wrap de Frango com Salada',
+  imageUrl: 'https://cozinha365.com.br/wp-content/uploads/2025/10/Wrap-de-Frango-com-Salada.webp',
   cuisine: 'Cozinha Contemporânea',
   glyph: 'fork',
   difficulty: 'Fácil',
@@ -972,6 +1053,7 @@ export const seedRecipes: Recipe[] = [
   panquecaAveia,
   salmaoMostardaMel,
   wrapFrango,
+  miojoNissin,
 ].map((r) => ({
   ...r,
   techniques: techniquesRepository.deriveTechniqueIds(r.steps.map((s) => s.text)),

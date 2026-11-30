@@ -15,7 +15,7 @@ import { normalize as normalizeLabel } from '../utils/allergens';
 import { parseVoiceIntent } from '../utils/voiceIntent';
 import { Season, seasonForLocation } from '../utils/season';
 
-const QUICK_FILTERS = ['Todas', 'Minhas receitas', 'Rápidas', 'Modo rápido', 'Vegetariano', 'Sem glúten', 'Bebidas'] as const;
+const QUICK_FILTERS = ['Todas', 'Minhas receitas', 'Rápidas', 'Modo rápido', 'Vegetariano', 'Sem glúten', 'Bebidas', 'Estação'] as const;
 const PREP_TIMES = ['Até 15 minutos', 'Até 30 minutos', 'Até 1 hora', 'Sem limite'];
 // Fixed a pre-existing mock bug: the backend's real `Recipe.difficulty` enum is
 // 'Fácil' | 'Intermediário' | 'Avançado' — 'Iniciante' never matched any real
@@ -47,7 +47,6 @@ function toDisplayRecipe(recipe: RecipeDetail): Recipe {
     cuisine: recipe.cuisine,
     glyph: recipe.glyph,
     imageUrl: recipe.imageUrl,
-    coverBucket: recipe.coverBucket,
     unsafe: recipe.safety === 'unsafe',
     durationMin: recipe.durationMin,
     difficulty: recipe.difficulty,
@@ -168,11 +167,13 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
   }, [prepTime, quickFilter]);
 
   const isQuickMode = quickFilter === 'Modo rápido';
+  const isSeasonMode = quickFilter === 'Estação';
 
   useEffect(() => {
-    // US-019's "Modo rápido" has its own dedicated effect below (different
-    // fetch shape and sorting) — skip the generic search while it's active.
-    if (isQuickMode) {
+    // US-019's "Modo rápido" and US-017's "Estação" each have their own
+    // dedicated effect below (different fetch shape) — skip the generic
+    // search while either is active.
+    if (isQuickMode || isSeasonMode) {
       setLoading(false);
       return;
     }
@@ -210,7 +211,7 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
     }, 300);
 
     return () => clearTimeout(timeout);
-  }, [query, quickFilter, maxDurationMin, difficulty, dietParam, highlightIngredient, excludeIngredient, reloadKey, isQuickMode]);
+  }, [query, quickFilter, maxDurationMin, difficulty, dietParam, highlightIngredient, excludeIngredient, reloadKey, isQuickMode, isSeasonMode]);
 
   // US-019: "Modo rápido" — recipes under 15 min, ranked by (1) fewest
   // missing pantry ingredients then (2) fewest equipmentNeeded items. Pantry
@@ -257,44 +258,59 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
     };
   }, [isQuickMode, reloadKey]);
 
-  const effectiveResults = isQuickMode ? quickResults : results;
-  const effectiveLoading = isQuickMode ? quickLoading : loading;
-  const effectiveError = isQuickMode ? quickError : error;
-  const effectiveEmptyMessage = isQuickMode ? quickEmptyMessage : emptyMessage;
-  const effectiveEmptySuggestion = isQuickMode ? undefined : emptySuggestion;
-
-  const displayedResults = useMemo(() => applyEquipmentFilter(effectiveResults), [effectiveResults, applyEquipmentFilter]);
-
   // US-017: seasonal suggestions by location — see utils/season.ts for the
-  // latitude-sign-only simplification this deliberately makes.
+  // latitude-sign-only simplification this deliberately makes. Treated as
+  // just another quick-filter mode (like "Modo rápido" above) so selecting
+  // it REPLACES the main list instead of showing a second, separate section
+  // underneath the full catalog — that duplicated-looking layout was a real
+  // bug reported after testing on a real device.
   const [seasonLoading, setSeasonLoading] = useState(false);
   const [seasonError, setSeasonError] = useState<string | null>(null);
-  const [seasonResults, setSeasonResults] = useState<RecipeDetail[] | null>(null);
+  const [seasonResults, setSeasonResults] = useState<RecipeDetail[]>([]);
   const [seasonLabel, setSeasonLabel] = useState<Season | null>(null);
+  const [seasonEmptyMessage, setSeasonEmptyMessage] = useState<string | null>(null);
 
-  async function handleSeasonalPress() {
+  useEffect(() => {
+    if (!isSeasonMode) return;
+    let cancelled = false;
     setSeasonLoading(true);
     setSeasonError(null);
-    setSeasonResults(null);
-    try {
-      // AC3: location is only ever requested here, on this explicit tap —
-      // never automatically on screen mount.
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setSeasonError('Permissão de localização negada — não é possível sugerir receitas da estação sem ela.');
-        return;
+    setSeasonEmptyMessage(null);
+    (async () => {
+      try {
+        // AC3: location is only ever requested here, when this filter is
+        // selected — never automatically on screen mount.
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          if (!cancelled) setSeasonError('Permissão de localização negada — não é possível sugerir receitas da estação sem ela.');
+          return;
+        }
+        const position = await Location.getCurrentPositionAsync({});
+        const season = seasonForLocation(position.coords.latitude);
+        if (cancelled) return;
+        setSeasonLabel(season);
+        const result = await searchRecipes({ season });
+        if (cancelled) return;
+        setSeasonResults(result.results);
+        setSeasonEmptyMessage(result.results.length === 0 ? `Nenhuma receita encontrada para o ${season}.` : null);
+      } catch (err) {
+        if (!cancelled) setSeasonError(err instanceof Error ? err.message : 'Não foi possível obter sua localização agora.');
+      } finally {
+        if (!cancelled) setSeasonLoading(false);
       }
-      const position = await Location.getCurrentPositionAsync({});
-      const season = seasonForLocation(position.coords.latitude);
-      setSeasonLabel(season);
-      const result = await searchRecipes({ season });
-      setSeasonResults(result.results);
-    } catch (err) {
-      setSeasonError(err instanceof Error ? err.message : 'Não foi possível obter sua localização agora.');
-    } finally {
-      setSeasonLoading(false);
-    }
-  }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isSeasonMode, reloadKey]);
+
+  const effectiveResults = isQuickMode ? quickResults : isSeasonMode ? seasonResults : results;
+  const effectiveLoading = isQuickMode ? quickLoading : isSeasonMode ? seasonLoading : loading;
+  const effectiveError = isQuickMode ? quickError : isSeasonMode ? seasonError : error;
+  const effectiveEmptyMessage = isQuickMode ? quickEmptyMessage : isSeasonMode ? seasonEmptyMessage : emptyMessage;
+  const effectiveEmptySuggestion = isQuickMode || isSeasonMode ? undefined : emptySuggestion;
+
+  const displayedResults = useMemo(() => applyEquipmentFilter(effectiveResults), [effectiveResults, applyEquipmentFilter]);
 
   // US-016: real on-device speech-to-text (expo-speech-recognition, OS-level,
   // no API key) transcribes into `voiceText`; utils/voiceIntent.ts's
@@ -458,33 +474,9 @@ export function RecipesScreen({ navigation }: TabScreenProps<'Recipes'>) {
           </View>
         )}
 
-        <View style={styles.seasonSection}>
-          <Pressable style={styles.seasonButton} onPress={handleSeasonalPress} disabled={seasonLoading}>
-            <Feather name="sun" size={16} color={colors.ink} />
-            <Text style={styles.seasonButtonText}>
-              {seasonLoading ? 'Buscando sua localização…' : 'Receitas da estação'}
-            </Text>
-          </Pressable>
-          {!!seasonError && <Text style={styles.hint}>{seasonError}</Text>}
-          {!seasonError && !!seasonLabel && seasonResults && (
-            <Text style={styles.hint}>
-              Estação detectada: {seasonLabel}
-              {seasonResults.length === 0 ? ' — nenhuma receita encontrada.' : '.'}
-            </Text>
-          )}
-          {seasonResults && seasonResults.length > 0 && (
-            <View style={styles.seasonResults}>
-              {seasonResults.map((recipe) => (
-                <RecipeListItem
-                  key={recipe.id}
-                  recipe={toDisplayRecipe(recipe)}
-                  subtitle={`${recipe.ingredients.length} ingredientes`}
-                  onPress={() => navigation.navigate('RecipeDetail', { recipeId: recipe.id })}
-                />
-              ))}
-            </View>
-          )}
-        </View>
+        {isSeasonMode && !seasonLoading && !seasonError && !!seasonLabel && (
+          <Text style={styles.hint}>Estação detectada: {seasonLabel}.</Text>
+        )}
 
         {showFilters && (
           <View style={styles.filterPanel}>
@@ -708,28 +700,6 @@ const styles = StyleSheet.create({
   },
   techniquesScroll: {
     flexDirection: 'row',
-  },
-  seasonSection: {
-    marginTop: spacing.l,
-  },
-  seasonButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.s,
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.s,
-    paddingHorizontal: spacing.l,
-    paddingVertical: 10,
-  },
-  seasonButtonText: {
-    fontSize: 14,
-    color: colors.ink,
-    fontWeight: '500',
-  },
-  seasonResults: {
-    marginTop: spacing.m,
   },
   filterPanel: {
     marginTop: spacing.xl,

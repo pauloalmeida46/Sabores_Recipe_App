@@ -199,7 +199,7 @@ export function FeedScreen({ navigation }: RootScreenProps<'Feed'>) {
           style={styles.cardMain}
           onPress={() => navigation.navigate('RecipeDetail', { recipeId: recipe.id })}
         >
-          <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.cardThumb} />
+          <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.cardThumb} />
           <View style={styles.cardBody}>
             <View style={styles.cardHeaderRow}>
               <Text style={styles.cardAuthor} numberOfLines={1}>

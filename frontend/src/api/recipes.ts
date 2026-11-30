@@ -185,7 +185,6 @@ export interface SuggestionRecipe {
   cuisine: string;
   glyph: PlaceholderGlyph;
   imageUrl?: string | null;
-  coverBucket: string;
   difficulty: Difficulty;
   servings: number;
   totalTimeMin: number;
@@ -246,6 +245,8 @@ export interface RecipeDetailStep {
   timerSec?: number;
   stationLabel?: string;
   ingredientRefs: string[];
+  /** Per-step photo — STATIC, manually-set example image (never AI-generated); see GuidedCookingScreen.tsx. Rare: unset for almost every step. */
+  imageUrl?: string | null;
   /**
    * US-031 — only present on steps returned by `getCookingSession` (computed
    * server-side by matching the step against a small food-safety keyword
@@ -312,8 +313,6 @@ export interface RecipeDetail {
   } | null;
   /** US-050 — computed server-side from objective recipe data, never set by the user. */
   skillLevel: SkillLevel;
-  /** Which illustrated cover-art bucket `Placeholder` shows when `imageUrl` is empty — computed server-side, always present. */
-  coverBucket: string;
 }
 
 /** US-050 — this account's progression suggestions (empty until it has completed enough 'Iniciante' recipes). */
@@ -667,7 +666,6 @@ export interface AccompanimentRecipe {
   title: string;
   glyph: PlaceholderGlyph;
   imageUrl?: string | null;
-  coverBucket: string;
   cuisine: string;
   difficulty: Difficulty;
   totalTimeMin: number;

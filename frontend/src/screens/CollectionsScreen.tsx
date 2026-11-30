@@ -201,7 +201,7 @@ export function CollectionsScreen({ navigation }: RootScreenProps<'Collections'>
               if (!recipe) return null;
               return (
                 <View key={id} style={styles.row}>
-                  <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} coverBucket={recipe.coverBucket} rounded style={styles.thumb} />
+                  <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.thumb} />
                   <View style={styles.rowInfo}>
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {recipe.title}
@@ -260,7 +260,7 @@ export function CollectionsScreen({ navigation }: RootScreenProps<'Collections'>
               .filter((r) => !openCollection?.recipeIds.includes(r.id))
               .map((r) => (
                 <Pressable key={r.id} style={styles.row} onPress={() => handleAddRecipe(r.id)}>
-                  <Placeholder glyph={r.glyph} imageUrl={r.imageUrl} coverBucket={r.coverBucket} rounded style={styles.thumb} />
+                  <Placeholder glyph={r.glyph} imageUrl={r.imageUrl} rounded style={styles.thumb} />
                   <View style={styles.rowInfo}>
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {r.title}

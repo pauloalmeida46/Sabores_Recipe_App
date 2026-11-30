@@ -3,7 +3,6 @@ import { socialRepository } from './social.repository';
 import { recipesRepository } from '../recipes/recipes.repository';
 import { authRepository } from '../auth/auth.repository';
 import { DiscoverableUser, FeedCommentView, FeedDayGroup, FeedRecipeCard, FeedResult } from './social.types';
-import { coverBucketFor } from '../recipes/cover.service';
 
 function recipeCountFor(userId: string): number {
   return recipesRepository.list().filter((r) => r.createdByUserId === userId).length;
@@ -75,7 +74,6 @@ export const socialService = {
         cuisine: r.cuisine,
         glyph: r.glyph,
         imageUrl: r.imageUrl,
-        coverBucket: coverBucketFor(r),
         difficulty: r.difficulty,
         totalTimeMin: r.totalTimeMin,
         authorId,
