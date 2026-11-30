@@ -316,6 +316,8 @@ export interface RecipeDetail {
   /** US-063 — same like mechanism the feed already uses, now on every recipe response. */
   likeCount: number;
   myLike: boolean;
+  /** Display name of `createdByUserId` — lets any screen showing someone else's recipe (collections, favorites) credit its author. */
+  authorName: string;
 }
 
 /** US-050 — this account's progression suggestions (empty until it has completed enough 'Iniciante' recipes). */

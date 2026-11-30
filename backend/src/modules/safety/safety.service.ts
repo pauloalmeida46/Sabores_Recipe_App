@@ -14,6 +14,13 @@ import { favoritesRepository } from '../recipes/favorites.repository';
 import { usageContextRepository } from '../recipes/usage-context.repository';
 import { computeSkillLevel } from '../recipes/difficulty.service';
 import { socialRepository } from '../social/social.repository';
+import { authRepository } from '../auth/auth.repository';
+
+/** Mirrors social.service.ts's own `userName` helper (same fallback) — duplicated rather than imported to avoid a safety<->social import cycle (safety.service.ts already imports FROM social.repository). */
+function authorNameFor(userId: string | null): string {
+  if (!userId) return 'Usuário';
+  return authRepository.findUserById(userId)?.name ?? 'Usuário';
+}
 
 /**
  * For each allergen the viewer can't eat:
@@ -92,6 +99,7 @@ function toClient(recipe: Recipe, activeAllergenKeys: Set<string>, ownerId?: str
     // US-063 — same like mechanism the feed already uses, now on every recipe response.
     likeCount: socialRepository.likeCount(recipe.id),
     myLike: ownerId ? socialRepository.isLiked(recipe.id, ownerId) : false,
+    authorName: authorNameFor(recipe.createdByUserId),
   };
 }
 

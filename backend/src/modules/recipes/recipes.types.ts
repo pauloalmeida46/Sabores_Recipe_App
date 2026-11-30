@@ -162,6 +162,8 @@ export interface RecipeWithSafety extends Omit<Recipe, 'ratings'> {
   /** US-063 — same "like" mechanism the feed already uses (social.repository.ts's feedLikes), now also surfaced on the recipe's own detail view, not just inside a feed card. */
   likeCount: number;
   myLike: boolean;
+  /** Display name of `createdByUserId` — same resolution the feed already does for its cards (see social.service.ts's `userName`), now on every recipe response so any screen showing someone else's recipe (collections, favorites) can credit its author. */
+  authorName: string;
 }
 
 export interface RecipeDraftPayload {

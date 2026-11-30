@@ -14,7 +14,8 @@ import {
   shareCollection,
   Collection,
 } from '../api/collections';
-import { listRecipes, RecipeDetail } from '../api/recipes';
+import { getRecipe, listRecipes, RecipeDetail } from '../api/recipes';
+import { useSession } from '../state/SessionContext';
 
 /**
  * US-053 (RF93-94) — "Organizar receitas em coleções/pastas temáticas".
@@ -23,6 +24,7 @@ import { listRecipes, RecipeDetail } from '../api/recipes';
  * prevents adding the same recipe to a second or third collection.
  */
 export function CollectionsScreen({ navigation }: RootScreenProps<'Collections'>) {
+  const { user } = useSession();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [recipes, setRecipes] = useState<RecipeDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +39,15 @@ export function CollectionsScreen({ navigation }: RootScreenProps<'Collections'>
   const [mutatingRecipeId, setMutatingRecipeId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [shareToken, setShareToken] = useState<string | null>(null);
+
+  // `recipes` (above) only ever holds the account's OWN recipes (same fetch
+  // as the "Receitas" tab) — a collection can also hold someone else's
+  // recipe (added from the feed/community), which won't be in there. Rather
+  // than silently dropping those from the detail sheet, they're resolved
+  // one by one via `getRecipe` (works for any visible recipe, not just your
+  // own) and kept here, keyed by id.
+  const [otherRecipesById, setOtherRecipesById] = useState<Map<string, RecipeDetail>>(new Map());
+  const [loadingOtherRecipes, setLoadingOtherRecipes] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -56,6 +67,36 @@ export function CollectionsScreen({ navigation }: RootScreenProps<'Collections'>
 
   const recipesById = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
   const openCollection = collections.find((c) => c.id === openCollectionId) ?? null;
+
+  // Fetches, one by one, any recipe in the now-open collection that isn't
+  // one of the account's own (so it wasn't in `recipesById` already).
+  useEffect(() => {
+    if (!openCollection) return;
+    const missingIds = openCollection.recipeIds.filter((id) => !recipesById.has(id) && !otherRecipesById.has(id));
+    if (missingIds.length === 0) return;
+    let cancelled = false;
+    setLoadingOtherRecipes(true);
+    Promise.all(
+      missingIds.map((id) =>
+        getRecipe(id)
+          .then((recipe) => [id, recipe] as const)
+          .catch(() => null)
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      setOtherRecipesById((prev) => {
+        const next = new Map(prev);
+        for (const entry of results) {
+          if (entry) next.set(entry[0], entry[1]);
+        }
+        return next;
+      });
+      setLoadingOtherRecipes(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [openCollection, recipesById, otherRecipesById]);
 
   function handleCreate() {
     const name = newName.trim();
@@ -197,8 +238,18 @@ export function CollectionsScreen({ navigation }: RootScreenProps<'Collections'>
 
           <ScrollView style={styles.sheetList} nestedScrollEnabled>
             {(openCollection?.recipeIds ?? []).map((id) => {
-              const recipe = recipesById.get(id);
-              if (!recipe) return null;
+              const recipe = recipesById.get(id) ?? otherRecipesById.get(id);
+              if (!recipe) {
+                // Still being resolved via getRecipe (not one of the account's own) — a
+                // deleted/now-private recipe also lands here forever, which is fine:
+                // same silent-skip fallback the screen already had, just scoped to that one id.
+                return loadingOtherRecipes ? (
+                  <View key={id} style={[styles.row, styles.rowLoading]}>
+                    <ActivityIndicator color={colors.ink} />
+                  </View>
+                ) : null;
+              }
+              const isOwnRecipe = !!user && recipe.createdByUserId === user.id;
               return (
                 <View key={id} style={styles.row}>
                   <Placeholder glyph={recipe.glyph} imageUrl={recipe.imageUrl} rounded style={styles.thumb} />
@@ -208,6 +259,7 @@ export function CollectionsScreen({ navigation }: RootScreenProps<'Collections'>
                     </Text>
                     <Text style={styles.rowMeta}>
                       {recipe.durationMin} min · {recipe.difficulty}
+                      {!isOwnRecipe ? ` · por ${recipe.authorName}` : ''}
                     </Text>
                   </View>
                   {mutatingRecipeId === id ? (
@@ -326,6 +378,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.divider,
   },
+  rowLoading: { justifyContent: 'center' },
   rowInfo: { flex: 1, marginLeft: spacing.m, marginRight: spacing.m },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.ink },
   rowMeta: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
